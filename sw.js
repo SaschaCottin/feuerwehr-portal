@@ -6,12 +6,12 @@
  * (Warnungen, Wetter, Pegel …) werden nicht zwischengespeichert.
  * Bei Änderungen an der Dateiliste VERSION hochzählen.
  */
-var VERSION = 'fw-portal-v1';
+var VERSION = 'fw-portal-v2';
 var KERN = [
   './', 'index.html', 'warnungen.html', 'wetter.html', 'lagebild.html', 'karte.html', 'hilfen.html', 'nachrichten.html',
   'reisewarnungen.html', 'style-sp.css', 'ep-sp-listen.js', 'ep-menue.js', 'ep-warnungen.js', 'ep-wetter.js', 'ep-sonne.js',
   'ep-lagebild.js', 'ep-karte.js', 'ep-hilfen.js', 'ep-nachrichten.js', 'ep-reisewarnungen.js', 'Daten_Gefahrstoffe.js',
-  'leaflet.js', 'leaflet.css', 'fw-wappen.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'
+  'leaflet.js', 'leaflet.css', 'fw-logo.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'
 ];
 
 self.addEventListener('install', function (e) {
