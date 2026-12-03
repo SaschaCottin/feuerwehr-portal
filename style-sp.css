@@ -94,6 +94,9 @@
   border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35), 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 #ep-root .db-header-logo img.ep-wappen { display: block; width: 40px; height: 40px; }
+/* Feuerwehr-Wappen (fw-wappen.svg): eigener roter Rand, daher ohne weißen Kreis dahinter */
+#ep-root .db-header-logo:has(img.fw-wappen) { padding: 0; background: transparent; }
+#ep-root .db-header-logo img.fw-wappen { display: block; width: 64px; height: 64px; }
 /* Feuerwehr-Signet (statt Wappen) */
 #ep-root .db-header-logo .fw-signet {
   width: 40px; height: 40px; border-radius: 50%; background: #ffffff; color: var(--brand-color);
