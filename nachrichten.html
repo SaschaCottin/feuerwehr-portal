@@ -14,7 +14,7 @@
     Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-nachrichten.js, style-sp.css
   -->
 
-  <link rel="stylesheet" href="style-sp.css?v=20261203e">
+  <link rel="stylesheet" href="style-sp.css?v=20261203f">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#b71c1c">
   <link rel="icon" href="fw-logo.png" type="image/png">
@@ -42,10 +42,12 @@
        (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
        die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
        (navData, renderNav) und muss direkt danach stehen. -->
-  <script src="ep-sp-listen.js?v=20261203e"></script>
-  <script src="ep-menue.js?v=20261203e"></script>
+  <script src="ep-sp-listen.js?v=20261203f"></script>
+  <script src="ep-menue.js?v=20261203f"></script>
   <!-- Nachrichten: Seite (ep-nachrichten.js) -->
-  <script src="ep-nachrichten.js?v=20261203e"></script>
+  <script src="ep-nachrichten.js?v=20261203f"></script>
+  <!-- Regionale Meldungen: Lokalmedien, Polizei, Verwaltung (ep-regional.js) -->
+  <script src="ep-regional.js?v=20261203f"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -85,7 +87,8 @@
           <button type="button" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-nrNeuLaden">Aktualisieren</button>
           <a class="ep-bhf-knopf" href="https://www.tagesschau.de/" target="_blank" rel="noopener">tagesschau.de</a>
         </div>
-        <p>Aktuelle Nachrichten der tagesschau aus den Bundesländern im Bereich und bundesweit nach Ressort &ndash;
+        <p>Aktuelle Nachrichten der tagesschau aus den Bundesländern im Bereich und bundesweit nach Ressort,
+          dazu Meldungen von Polizei, Stadt Koblenz und SWR Studio Koblenz &ndash;
           live aus der Tagesschau-Schnittstelle (bund.dev). Die Seite lädt sich alle 15 Minuten neu.
           Eine Überschrift anklicken, um den Artikel auf tagesschau.de zu öffnen.</p>
         <div class="ep-lb-statusleiste" id="ep-nrStatus" aria-live="polite"></div>
@@ -102,6 +105,24 @@
         <div class="ep-wn-regionen" id="ep-nrRegionen"></div>
       </section>
 
+      <section class="ep-wn-abschnitt" id="ep-regional">
+        <h2 class="section-title">Koblenz und Umgebung: Polizei, Verwaltung, Lokalmedien <span class="ep-wn-treffer" id="ep-rgStand"></span></h2>
+        <div class="ep-wn-filter">
+          <div class="ep-wn-quellen" id="ep-rgFilter" role="group" aria-label="Kategorie"></div>
+          <input type="search" id="ep-rgSuche" class="search-input ep-wn-suche" placeholder="Filtern: Ort, Straße, Stichwort …" aria-label="Regionale Meldungen filtern">
+          <button type="button" class="ep-bhf-knopf" id="ep-rgNeuLaden">Aktualisieren</button>
+        </div>
+        <div id="ep-rgHinweis"></div>
+        <div class="card" id="ep-rgListe"><div class="empty-message">Wird geladen …</div></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Kanäle von Verwaltung, Polizei, Feuerwehr und Presse</h2>
+        <p class="ep-rg-erkl">Facebook, Instagram, X und WhatsApp-Kanäle lassen sich ohne Anmeldung nicht automatisch auslesen – hier die offiziellen Kanäle zum direkten Öffnen.
+          Pressemeldungen der Polizei (Presseportal), der Stadt Koblenz und des SWR erscheinen oben automatisch.</p>
+        <div id="ep-rgKanaele"></div>
+      </section>
+
       <section class="ep-wn-abschnitt">
         <h2 class="section-title">Bundesweit <span class="ep-wn-treffer" id="ep-nrTreffer"></span></h2>
         <div class="ep-wn-filter">
@@ -115,7 +136,7 @@
   </div>
 
   <footer class="db-footer">
-    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Quelle: tagesschau.de (ARD-aktuell / NDR) über die Tagesschau-API, nur für den nicht-kommerziellen Gebrauch, ohne Gewähr.
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Quellen: tagesschau.de (ARD-aktuell / NDR) über die Tagesschau-API, SWR Aktuell (RSS), Presseportal/news aktuell (Polizei), Pressemeldungen der Stadt Koblenz (über kowelenz.social) – nur für den nicht-kommerziellen Gebrauch, ohne Gewähr.
   </footer>
 
 </div>

@@ -12,7 +12,7 @@
   -->
 
   <link rel="stylesheet" href="leaflet.css">
-  <link rel="stylesheet" href="style-sp.css?v=20261203e">
+  <link rel="stylesheet" href="style-sp.css?v=20261203f">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#b71c1c">
   <link rel="icon" href="fw-logo.png" type="image/png">
@@ -40,14 +40,14 @@
        (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
        die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
        (navData, renderNav) und muss direkt danach stehen. -->
-  <script src="ep-sp-listen.js?v=20261203e"></script>
-  <script src="ep-menue.js?v=20261203e"></script>
+  <script src="ep-sp-listen.js?v=20261203f"></script>
+  <script src="ep-menue.js?v=20261203f"></script>
   <!-- Einstellungen der Einzelseiten (deren Seitenaufbau startet hier nicht) -->
-  <script src="ep-warnungen.js?v=20261203e"></script>
-  <script src="ep-wetter.js?v=20261203e"></script>
-  <script src="ep-lagebild.js?v=20261203e"></script>
-  <script src="ep-nachrichten.js?v=20261203e"></script>
-  <script src="ep-sonne.js?v=20261203e"></script>
+  <script src="ep-warnungen.js?v=20261203f"></script>
+  <script src="ep-wetter.js?v=20261203f"></script>
+  <script src="ep-lagebild.js?v=20261203f"></script>
+  <script src="ep-nachrichten.js?v=20261203f"></script>
+  <script src="ep-sonne.js?v=20261203f"></script>
   <!-- Kartenbibliothek (lokal, sonst aus dem Internet) -->
   <script src="leaflet.js"></script>
   <script>
@@ -57,8 +57,9 @@
   }
   </script>
   <!-- Dashboard -->
-  <script src="ep-dashboard.js?v=20261203e"></script>
-  <script src="ep-dashboard-lagen.js?v=20261203e"></script>
+  <script src="ep-dashboard.js?v=20261203f"></script>
+  <script src="ep-regional.js?v=20261203f"></script>
+  <script src="ep-dashboard-lagen.js?v=20261203f"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -93,7 +94,7 @@
 
       <div class="ep-db-leiste">
         <div class="ep-db-leiste-titel"><span class="ep-db-live"></span>Lage-Dashboard <small>Koblenz und Umgebung</small></div>
-        <nav class="ep-db-tabs"><a href="dashboard.html" class="aktiv">Gesamtlage</a><a href="dashboard-hochwasser.html">Hochwasser</a><a href="dashboard-waldbrand.html">Waldbrand</a><a href="dashboard-verkehr.html">Verkehr</a></nav>
+        <nav class="ep-db-tabs"><a href="dashboard.html" class="aktiv">Gesamtlage</a><a href="dashboard-hochwasser.html">Hochwasser</a><a href="dashboard-waldbrand.html">Waldbrand</a><a href="dashboard-verkehr.html">Verkehr</a><a href="dashboard-bahn.html">Bahn</a><a href="dashboard-luft.html">Luft</a></nav>
         <div class="ep-db-uhr"><b id="ep-dbUhr">--:--</b><span id="ep-dbDatum"></span></div>
         <div class="ep-db-leiste-rechts">
           <span class="ep-db-stand" id="ep-dbStand"></span>
@@ -112,6 +113,7 @@
         <a class="ep-db-kachel ep-db-kpi " id="ep-dbAutobahn" href="lagebild.html"><div class="ep-db-titel">Autobahnen</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
         <a class="ep-db-kachel ep-db-kpi " id="ep-dbOdl" href="lagebild.html"><div class="ep-db-titel">Strahlung ODL</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
         <a class="ep-db-kachel ep-db-kpi " id="ep-dbSonne" href="wetter.html"><div class="ep-db-titel">Sonne / Dunkelheit</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a class="ep-db-kachel ep-db-kpi " id="ep-dbRegional" href="nachrichten.html#ep-regional"><div class="ep-db-titel">Polizei · Stadt · Presse</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
         <section class="ep-db-kachel ep-db-panel ep-db-w6 ep-db-h1"><div class="ep-db-ptitel"><span>Aktuelle Warnungen im Bereich</span><a class="ep-db-mehr" href="warnungen.html">Warnlage ›</a></div><div class="ep-db-text" id="ep-dbMeldungen"><div class="ep-db-leer">Wird geladen …</div></div></section>
         <section class="ep-db-kachel ep-db-panel ep-db-w7"><div class="ep-db-ptitel"><span>Wetter Koblenz · 48 Stunden</span><a class="ep-db-mehr" href="wetter.html">Wetter ›</a></div><div class="ep-db-grafik" id="ep-dbWetterGrafik"><div class="ep-db-leer">Wird geladen …</div></div></section>
         <section class="ep-db-kachel ep-db-panel ep-db-w5 ep-db-h2"><div class="ep-db-ptitel"><span>Lagekarte · Radar und Unwetterwarnungen</span><a class="ep-db-mehr" href="karte.html">Einsatzkarte ›</a></div><div id="ep-dbKarte" class="ep-db-karte"></div></section>
