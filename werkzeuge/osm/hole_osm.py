@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Holt Feuerwachen, Krankenhäuser mit Notaufnahme, Löschwasserentnahmestellen und Rettungspunkte (Wald)
+Holt Feuerwachen, Krankenhäuser mit Notaufnahme, Löschwasserentnahmestellen, Rettungspunkte (Wald)
+sowie Flugplätze und Hubschrauberlandeplätze
 aus OpenStreetMap (Overpass) für die Region und schreibt Daten_OSM.js für die Einsatzkarte (karte.html).
 
 Läuft täglich als GitHub Action (.github/workflows/osm-daten.yml); lokal:  python werkzeuge/osm/hole_osm.py
@@ -17,11 +18,13 @@ EBENEN = {
     'kh': ['nwr["amenity"="hospital"]["emergency"="yes"]', 'nwr["healthcare"="hospital"]["emergency"="yes"]'],
     'lw': ['nwr["emergency"~"^(water_tank|suction_point|fire_water_pond|fire_well)$"]'],
     'rp': ['node["highway"="emergency_access_point"]'],
+    'lf': ['nwr["aeroway"~"^(aerodrome|heliport|helipad)$"]'],
 }
 # nur diese Merkmale übernehmen (Datei klein halten)
 MERKMALE = {'name', 'ref', 'operator', 'addr:street', 'addr:housenumber', 'addr:postcode', 'addr:city', 'phone', 'website',
             'emergency', 'water_volume', 'flow_rate', 'water_source', 'fire_hydrant:diameter', 'emergency_access_point:ref',
-            'description', 'amenity', 'healthcare', 'fire_station:type'}
+            'description', 'amenity', 'healthcare', 'fire_station:type',
+            'aeroway', 'icao', 'iata', 'aerodrome:type', 'emergency:helipad', 'surface', 'ele'}
 
 SERVER = ['https://overpass-api.de/api/interpreter',
           'https://overpass.private.coffee/api/interpreter',

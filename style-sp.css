@@ -1726,3 +1726,34 @@ body:has(.ep-db-seite) { background: #0f141c !important; }
 #ep-root .ep-db-band-zeile .s { overflow: hidden; }
 #ep-root .ep-db-band-zeile .s svg { width: 100%; display: block; }
 #ep-root #ep-hwBand { overflow-x: hidden; }
+
+/* ---- Gleisplan (gleisplan.html) ---- */
+#ep-root .ep-gpkarte { height: 74vh; }
+#ep-root .ep-gp-info { padding: 10px 14px; font-size: 14px; line-height: 1.6; }
+#ep-root .ep-gp-bf { display: block; padding: 6px 8px; border-radius: 6px; color: inherit; text-decoration: none; }
+#ep-root .ep-gp-bf small { display: block; color: #6b7280; font-size: 11px; }
+#ep-root .ep-gp-bf:hover { background: #f3f4f6; }
+#ep-root .ep-gp-bf.aktiv { background: var(--brand-color); color: #fff; }
+#ep-root .ep-gp-bf.aktiv small { color: #fde2e2; }
+
+/* ---- Lagefeld-Dashboards Bahn/Luft ---- */
+#ep-root .ep-db-hbalken.breit .z { grid-template-columns: 130px minmax(0, 1fr) 34px; }
+#ep-root .ep-db-hbalken.breit .z > b, #ep-root .ep-db-hbalken.breit .z > a b { color: #e5e7eb; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+#ep-root .ep-db-tabelle { width: 100%; border-collapse: collapse; font-size: 12px; color: #e5e7eb; }
+#ep-root .ep-db-tabelle th { text-align: left; color: #94a3b8; font-weight: 600; padding: 4px 6px; border-bottom: 1px solid #253042; }
+#ep-root .ep-db-tabelle td { padding: 6px; border-bottom: 1px solid #253042; vertical-align: top; }
+#ep-root .ep-db-tabelle code { font-size: 11px; color: #94a3b8; white-space: normal; word-break: break-word; }
+#ep-root .ep-db-fk { display: inline-block; min-width: 42px; text-align: center; border-radius: 4px; padding: 1px 5px; font-weight: 800; color: #111; }
+#ep-root .ep-lf-flz { background: none; border: 0; }
+#ep-root .ep-lf-flz span { display: block; font-size: 20px; line-height: 20px; text-shadow: 0 0 3px #000, 0 0 2px #000; }
+
+/* ---- Regionale Meldungen (ep-regional.js) ---- */
+#ep-root .ep-rg-kat { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: #fff; }
+#ep-root .ep-rg-neu { background: #ea580c; }
+#ep-root .ep-rg-signal { border-left: 4px solid #b91c1c; }
+#ep-root .ep-rg-zeile mark { background: #fef08a; color: inherit; padding: 0 2px; border-radius: 2px; }
+#ep-root .ep-rg-erkl { margin: 0 0 10px; font-size: 13px; color: var(--text-muted); }
+#ep-root .ep-rg-kanaele { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+#ep-root .ep-rg-kanal { background: #fff; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; }
+#ep-root .ep-rg-kanal > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#ep-root .ep-rg-kanal .ep-bhf-knopf { margin: 0; }

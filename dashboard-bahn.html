@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal - Dashboard Bahn</title>
+  <!--
+    Feuerwehr-Portal – DASHBOARD BAHN (Lagefeld, Doppelklick-Fassung und GitHub Pages)
+    Einschränkungen im Bahnverkehr rund um Koblenz (DB-Fahrplanschnittstelle IRIS); Bahnhöfe in ep-dashboard-bahn.js.
+    Die wichtigsten Werte aller Lageseiten auf einen Blick, mit Diagrammen und Lagekarte.
+    Orte und Quellen kommen aus den Einstellungen der Einzelseiten (ep-warnungen.js, ep-wetter.js,
+    ep-lagebild.js, ep-nachrichten.js); eigene Einstellungen oben in ep-dashboard.js.
+  -->
+
+  <link rel="stylesheet" href="leaflet.css">
+  <link rel="stylesheet" href="style-sp.css?v=20261203f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#b71c1c">
+  <link rel="icon" href="fw-logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js oder ep-dashboard.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js?v=20261203f"></script>
+  <script src="ep-menue.js?v=20261203f"></script>
+  <!-- Einstellungen der Einzelseiten (deren Seitenaufbau startet hier nicht) -->
+  <script src="ep-warnungen.js?v=20261203f"></script>
+  <script src="ep-wetter.js?v=20261203f"></script>
+  <script src="ep-lagebild.js?v=20261203f"></script>
+  <script src="ep-nachrichten.js?v=20261203f"></script>
+  <script src="ep-sonne.js?v=20261203f"></script>
+  <!-- Kartenbibliothek (lokal, sonst aus dem Internet) -->
+  <script src="leaflet.js"></script>
+  <script>
+  if (!window.L) {
+    document.write('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">');
+    document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
+  }
+  </script>
+  <!-- Dashboard -->
+  <script src="ep-dashboard.js?v=20261203f"></script>
+  <script src="ep-bahnhoefe.js?v=20261203f"></script>
+  <script src="ep-dashboard-bahn.js?v=20261203f"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <img class="fw-wappen" src="fw-logo.png" alt="Feuerwehr – Löschen, Retten, Bergen, Schützen – zur Startseite">
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle"><span class="ep-untertitel">Freiwillige Feuerwehr Koblenz – Einheit 39 Güls</span><span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper ep-breit ep-db-seite">
+    <main class="db-main ep-db" data-lage="bahn">
+
+      <div class="ep-db-leiste">
+        <div class="ep-db-leiste-titel"><span class="ep-db-live"></span>Lage-Dashboard Bahn <small>Koblenz und Umgebung</small></div>
+        <nav class="ep-db-tabs"><a href="dashboard.html">Gesamtlage</a><a href="dashboard-hochwasser.html">Hochwasser</a><a href="dashboard-waldbrand.html">Waldbrand</a><a href="dashboard-verkehr.html">Verkehr</a><a href="dashboard-bahn.html" class="aktiv">Bahn</a><a href="dashboard-luft.html">Luft</a></nav>
+        <div class="ep-db-uhr"><b id="ep-dbUhr">--:--</b><span id="ep-dbDatum"></span></div>
+        <div class="ep-db-leiste-rechts">
+          <span class="ep-db-stand" id="ep-dbStand"></span>
+          <button type="button" class="ep-db-knopf" id="ep-dbNeuLaden" title="Jetzt aktualisieren">⟳ Aktualisieren</button>
+          <button type="button" class="ep-db-knopf" id="ep-dbVollbild" title="Vollbild für Lagemonitor">⛶ Vollbild</button>
+        </div>
+      </div>
+
+      <div class="ep-db-gitter ep-db-vier" id="ep-dbKpis">
+        <a class="ep-db-kachel ep-db-kpi" id="ep-bfAusfall" href="tafeln.html"><div class="ep-db-titel">Zugausfälle</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a class="ep-db-kachel ep-db-kpi" id="ep-bfPuenkt" href="tafeln.html"><div class="ep-db-titel">Pünktlichkeit</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a class="ep-db-kachel ep-db-kpi" id="ep-bfHim" href="https://strecken-info.de/" target="_blank" rel="noopener"><div class="ep-db-titel">Baustellen · Störungen</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a class="ep-db-kachel ep-db-kpi" id="ep-bfGleis" href="tafeln.html"><div class="ep-db-titel">Gleiswechsel</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <section class="ep-db-kachel ep-db-panel ep-db-w7 ep-db-h2"><div class="ep-db-ptitel"><span>Bahnkarte · Lage je Bahnhof</span><a class="ep-db-mehr" href="gleisplan.html" target="_self">Gleispläne ›</a></div><div id="ep-dbKarte" class="ep-db-karte" data-ebenen="orm,warn" data-zoom="10"></div><div class="ep-db-legende"><span><i class="ep-db-farbe" style="background:#22c55e"></i>ohne Einschränkung</span><span><i class="ep-db-farbe" style="background:#eab308"></i>einzelne Verspätungen</span><span><i class="ep-db-farbe" style="background:#f97316"></i>Ausfall / viele Verspätungen</span><span><i class="ep-db-farbe" style="background:#ef4444"></i>stark gestört</span><span><i class="ep-db-farbe" style="background:#a855f7"></i>kein Zug im Fahrplan</span><span>Bahnhof anklicken für Tafel und Gleisplan</span></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w5"><div class="ep-db-ptitel"><span>Lage je Bahnhof</span><a class="ep-db-mehr" href="tafeln.html" target="_self">Tafeln ›</a></div><div class="ep-db-text" id="ep-bfLage"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w5 ep-db-h1"><div class="ep-db-ptitel"><span>Baustellen- und Störungsmeldungen</span><a class="ep-db-mehr" href="https://strecken-info.de/" target="_blank" rel="noopener">strecken-info.de ›</a></div><div class="ep-db-text" id="ep-bfHimListe"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w6 ep-db-h1"><div class="ep-db-ptitel"><span>Ausfälle und Verspätungen über 20 min</span><a class="ep-db-mehr" href="tafeln.html" target="_self">Tafeln ›</a></div><div class="ep-db-text" id="ep-bfAusfallListe"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w6"><div class="ep-db-ptitel"><span>Verspätungsgründe</span><a class="ep-db-mehr" href="https://bauinfos.deutschebahn.com/" target="_blank" rel="noopener">DB-Bauinfos ›</a></div><div class="ep-db-text" id="ep-bfGruende"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <a class="ep-db-kachel ep-db-kpi" id="ep-dbDwd" href="wetter.html"><div class="ep-db-titel">Sturm-/Glätte-/Gewitter-Warnung</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a class="ep-db-kachel ep-db-kpi" id="ep-dbNina" href="warnungen.html"><div class="ep-db-titel">NINA · Bahn/Unfall</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <section class="ep-db-kachel ep-db-panel ep-db-w6"><div class="ep-db-ptitel"><span>Hinweise und Details</span></div><div class="ep-db-text"><ul class="ep-db-liste">
+          <li><b>Texte zu Baustellen und Störungen</b> liefert die offene DB-Schnittstelle nicht – nur Art und Zeitraum. Betroffene Strecke, Ersatzverkehr und Umleitungen: <a href="https://strecken-info.de/" target="_blank" rel="noopener">strecken-info.de</a> (DB InfraGO) und <a href="https://bauinfos.deutschebahn.com/" target="_blank" rel="noopener">bauinfos.deutschebahn.com</a>.</li>
+          <li><b>Notfallmanagement</b>: Streckensperrung, Erdung und Freigabe nur über den Notfallmanager der DB InfraGO – die Werte hier ersetzen keine Absprache.</li>
+          <li>Zeitfenster: Züge der nächsten 60 Minuten (und noch nicht abgefahrene der letzten Stunde) an 12 Bahnhöfen; Bahnhöfe in <code>ep-dashboard-bahn.js</code>.</li>
+        </ul></div></section>
+      </div>
+
+    </main>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Daten: Deutsche Bahn (IRIS-Fahrplanschnittstelle), © OpenRailwayMap (CC BY-SA), DWD, BBK (NINA) – ohne Gewähr.
+  </footer>
+
+</div>
+
+</body>
+</html>

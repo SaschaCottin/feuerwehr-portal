@@ -40,7 +40,16 @@ var EP_KARTE = {
     // Weitere Kartendienste (WMS); heute: true = Tageswert von heute anfordern (Parameter time)
     weitereWms: [
         { name: 'Feuerwetter-Index (EFFIS)', url: 'https://maps.effis.emergency.copernicus.eu/effis', layer: 'mf010.fwi',
-          deckkraft: 0.45, sichtbar: false, heute: true, attribution: 'Feuerwetter: EFFIS / Copernicus' }
+          deckkraft: 0.45, sichtbar: false, heute: true, attribution: 'Feuerwetter: EFFIS / Copernicus' },
+        { name: 'Drohnen-Geozonen (DFS dipul)', url: 'https://uas-betrieb.de/geoservices/dipul/wms',
+          layer: 'kontrollzonen,flughaefen,flugplaetze,flugbeschraenkungsgebiete,temporaere_betriebseinschraenkungen,krankenhaeuser,industrieanlagen,kraftwerke,justizvollzugsanstalten,militaerische_anlagen',
+          deckkraft: 0.5, sichtbar: false, attribution: 'Geozonen: © DFS, BKG (dipul)' }
+    ],
+
+    // Weitere Kachel-Ebenen (XYZ, {z}/{x}/{y}) – z. B. Gleiskarte
+    weitereXyz: [
+        { name: 'Gleiskarte (OpenRailwayMap)', url: 'https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png', deckkraft: 0.9, sichtbar: false,
+          attribution: 'Gleise: © OpenRailwayMap (CC BY-SA)' }
     ],
 
     // Tägliche Kopie der OpenStreetMap-Objekte (Daten_OSM.js, erzeugt von werkzeuge/osm/hole_osm.py per GitHub Action).
@@ -56,6 +65,7 @@ var EP_KARTE = {
             { name: 'Krankenhäuser (Notaufnahme)', filter: ['nwr["amenity"="hospital"]["emergency"="yes"]', 'nwr["healthcare"="hospital"]["emergency"="yes"]'], datei: 'kh', farbe: '#1d4ed8', kuerzel: 'H', abZoom: 9, sichtbar: true },
             { name: 'Löschwasser (Brunnen, Teiche, Saugstellen)', filter: ['nwr["emergency"~"^(water_tank|suction_point|fire_water_pond|fire_well)$"]'], datei: 'lw', farbe: '#0891b2', kuerzel: 'W', abZoom: 13, sichtbar: true },
             { name: 'Rettungspunkte (Wald)', filter: ['node["highway"="emergency_access_point"]'], datei: 'rp', farbe: '#15803d', kuerzel: 'RP', abZoom: 11, sichtbar: false },
+            { name: 'Flugplätze und Hubschrauberlandeplätze', filter: ['nwr["aeroway"~"^(aerodrome|heliport|helipad)$"]'], datei: 'lf', farbe: '#7c3aed', kuerzel: 'HS', abZoom: 9, sichtbar: false },
             { name: 'Hydranten (OpenStreetMap)', filter: ['node["emergency"="fire_hydrant"]'], farbe: '#dc2626', punkt: true, abZoom: 15, sichtbar: false }
         ],
         attribution: 'Objekte: © OpenStreetMap-Mitwirkende (ODbL)',
@@ -314,6 +324,11 @@ var EP_KARTE = {
             var opt = { layers: w.layer, format: 'image/png', transparent: true, opacity: w.deckkraft, attribution: w.attribution, maxZoom: 19 };
             if (w.heute) opt.time = heuteIso;
             var e = L.tileLayer.wms(w.url, opt);
+            auswahl[w.name] = e;
+            if (w.sichtbar) e.addTo(karte);
+        });
+        (K.weitereXyz || []).forEach(function (w) {
+            var e = L.tileLayer(w.url, { opacity: w.deckkraft, attribution: w.attribution, maxZoom: 19 });
             auswahl[w.name] = e;
             if (w.sichtbar) e.addTo(karte);
         });

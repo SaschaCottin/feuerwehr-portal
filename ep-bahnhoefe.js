@@ -97,6 +97,8 @@ var EP_BAHNHOF = {
         { text: 'Bahnhöfe',        url: 'bahnhof.html',      kuerzel: 'BHF', info: 'Bahnhöfe und Betriebsstellen: Ankunfts- und Abfahrtstafel, Karte, Strecken, Favoriten' },
         { text: 'Tafeln',          url: 'tafeln.html',       kuerzel: 'TAF', info: 'Mehrere Ankunfts-/Abfahrtstafeln nebeneinander (z. B. Favoriten), mit Vollbild' },
         { text: 'Strecken',        url: 'strecke.html',      kuerzel: 'STR', info: 'Streckenkarte: ganze Strecke anzeigen, Koordinate in Strecke/km umrechnen und umgekehrt' },
+        { text: 'Gleispläne',      url: 'gleisplan.html',    kuerzel: 'GLS', info: 'Gleiskarte je Bahnhof: Gleise, Weichen, Bahnsteige, Signale, Geschwindigkeit, Oberleitung, km-Marken' },
+        { text: 'Bahn-Lage',       url: 'dashboard-bahn.html', kuerzel: 'LAGE', info: 'Lage-Dashboard: Ausfälle, Verspätungen, Baustellen- und Störungsmeldungen rund um Koblenz' },
         { text: 'Zugkarte',        url: 'zuege.html',        kuerzel: 'ZUG', info: 'Einzelne Züge verfolgen: Position, Laufweg, Begegnungen und Berührungspunkte' },
         { text: 'Zugverbindungen', url: 'verbindungen.html', kuerzel: 'ZV',  info: 'Viele Züge aus der Liste „Zugverbindungen“: Übersicht, Begegnungen, Karte' }
     ],
@@ -384,6 +386,51 @@ var EP_BAHNHOF = {
 
     function attr(el, n) { return el ? (el.getAttribute(n) || '') : ''; }
 
+    // HIM-Meldungen einer Fahrt (<m t="h" cat="BAUARBEITEN" from="yyMMddHHmm" to="…">), doppelte ausgelassen
+    function himVon(s) {
+        var liste = [], gesehen = {};
+        if (!s) return liste;
+        Array.prototype.forEach.call(s.getElementsByTagName('m'), function (m) {
+            if (attr(m, 't') !== 'h' || gesehen[attr(m, 'id')]) return;
+            gesehen[attr(m, 'id')] = 1;
+            liste.push({ id: attr(m, 'id'), kat: attr(m, 'cat') || 'Meldung', von: irisZeit(attr(m, 'from')), bis: irisZeit(attr(m, 'to')), prio: +attr(m, 'pr') || 0 });
+        });
+        return liste;
+    }
+    // Verspätungs-/Ausfallgründe an Ankunft oder Abfahrt (<m t="d" c="43">), neueste zuletzt
+    function gruendeVon(c) {
+        var liste = [];
+        if (!c) return liste;
+        Array.prototype.forEach.call(c.getElementsByTagName('m'), function (m) {
+            var code = attr(m, 'c');
+            if (attr(m, 't') === 'd' && code && liste.indexOf(code) < 0) liste.push(code);
+        });
+        return liste;
+    }
+    // Bedeutung der IRIS-Verspätungscodes (Liste aus Travel::Status::DE::IRIS, Stand DB-Fahrplan 12/2025); unbekannte als „Grund Nr. …“
+    var GRUND = {
+        1: 'Nähere Informationen in Kürze', 2: 'Polizeieinsatz', 3: 'Feuerwehreinsatz auf der Strecke', 4: 'Kurzfristiger Personalausfall',
+        5: 'Ärztliche Versorgung eines Fahrgastes', 6: 'Betätigen der Notbremse', 7: 'Unbefugte Personen auf der Strecke',
+        8: 'Notarzteinsatz auf der Strecke', 9: 'Streikauswirkungen', 10: 'Tiere auf der Strecke', 11: 'Unwetter',
+        12: 'Warten auf ein verspätetes Schiff', 13: 'Pass- und Zollkontrolle', 14: 'Defekt am Bahnhof', 15: 'Beeinträchtigung durch Vandalismus',
+        16: 'Entschärfung einer Fliegerbombe', 17: 'Beschädigung einer Brücke', 18: 'Umgestürzter Baum auf der Strecke',
+        19: 'Unfall an einem Bahnübergang', 20: 'Tiere im Gleis', 21: 'Warten auf Anschlussreisende', 22: 'Witterungsbedingte Beeinträchtigungen',
+        23: 'Betriebsstabilisierung', 24: 'Verspätung im Ausland', 25: 'Bereitstellung weiterer Wagen', 26: 'Abhängen von Wagen',
+        27: 'Technische Störung am Bus', 28: 'Gegenstände auf der Strecke', 29: 'Ersatzverkehr mit Bus ist eingerichtet',
+        30: 'Personalausfall im Stellwerk', 31: 'Bauarbeiten', 32: 'Längere Haltezeit am Bahnhof', 33: 'Defekt an der Oberleitung',
+        34: 'Defekt an einem Signal', 35: 'Streckensperrung', 36: 'Technische Störung am Zug', 37: 'Kurzfristiger Fahrzeugausfall',
+        38: 'Defekt an der Strecke', 39: 'Stau / Hohes Verkehrsaufkommen', 40: 'Defektes Stellwerk', 41: 'Defekt an einem Bahnübergang',
+        42: 'Außerplanmäßige Geschwindigkeitsbeschränkung', 43: 'Verspätung eines vorausfahrenden Zuges',
+        44: 'Warten auf einen entgegenkommenden Zug', 45: 'Vorfahrt eines anderen Zuges', 46: 'Vorfahrt eines anderen Zuges',
+        47: 'Verspätete Bereitstellung', 48: 'Verspätung aus vorheriger Fahrt', 49: 'Kurzfristiger Personalausfall',
+        50: 'Kurzfristige Erkrankung von Personal', 51: 'Verspätetes Personal aus vorheriger Fahrt', 52: 'Streik', 53: 'Unwetterauswirkungen',
+        54: 'Verfügbarkeit der Gleise derzeit eingeschränkt', 55: 'Technischer Defekt an einem anderen Zug', 56: 'Laden der Antriebsbatterie',
+        57: 'Zusätzlicher Halt', 58: 'Umleitung', 59: 'Schnee und Eis', 60: 'Witterungsbedingt verminderte Geschwindigkeit', 61: 'Defekte Tür',
+        62: 'Behobener Defekt am Zug', 63: 'Technische Untersuchung am Zug', 64: 'Defekt an einer Weiche', 65: 'Erdrutsch', 66: 'Hochwasser',
+        67: 'Behördliche Maßnahme', 68: 'Hohes Fahrgastaufkommen', 69: 'Zug verkehrt mit verminderter Geschwindigkeit',
+        99: 'Verzögerungen im Betriebsablauf'
+    };
+
     // eine Stunde des Sollfahrplans abrufen
     function planStunde(eva, d) {
         var tag = zwei(d.getFullYear() % 100) + zwei(d.getMonth() + 1) + zwei(d.getDate());
@@ -459,7 +506,11 @@ var EP_BAHNHOF = {
                         gleis: gleisIst || gleisSoll,
                         gleisAlt: gleisIst && gleisIst !== gleisSoll ? gleisSoll : '',
                         ausfall: attr(c, 'cs') === 'c',
-                        zusatz: attr(c, 'cs') === 'a'
+                        zusatz: attr(c, 'cs') === 'a',
+                        // Meldungen aus den Änderungen: HIM (Baustellen, Störungen; nur Kategorie und Zeitraum)
+                        // und Verspätungsgründe (Code-Nummer, Texte in epBahnhof.GRUND)
+                        him: himVon(f.ch),
+                        gruende: gruendeVon(c)
                     };
                     (art === 'dp' ? abfahrt : ankunft).push(zeile);
                 });
@@ -964,6 +1015,7 @@ var EP_BAHNHOF = {
         if (istLink(b.abfahrt)) links += '<a class="ep-bhf-knopf" href="' + esc(b.abfahrt) + '" target="_blank" rel="noopener">Abfahrtstafel extern</a>';
         if (istLink(b.ankunft)) links += '<a class="ep-bhf-knopf" href="' + esc(b.ankunft) + '" target="_blank" rel="noopener">Ankunftstafel extern</a>';
         if (karte) links += '<a class="ep-bhf-knopf ep-bhf-knopf-voll" href="' + esc(karte) + '" target="_blank" rel="noopener">Karte in neuem Fenster</a>';
+        if (b.rl100) links += '<a class="ep-bhf-knopf" href="gleisplan.html?bf=' + encodeURIComponent(b.rl100) + '">Gleisplan</a>';
 
         var optionen = [60, 120, 180, 240].map(function (m) {
             return '<option value="' + m + '"' + (m === zeitraum ? ' selected' : '') + '>nächste ' + (m / 60) + ' Std.</option>';
@@ -1281,7 +1333,7 @@ var EP_BAHNHOF = {
         basisPfad: basisPfad, navAktiv: navAktiv, kartenVollbild: kartenVollbild,
         // für tafeln.html
         ladeQuelle: ladeQuelle, ladeTafeln: ladeTafeln, tafelHtml: tafelHtml, rl100Nachschlagen: rl100Nachschlagen, stationSuchen: stationSuchen,
-        favoriten: favoriten, uhr: uhr,
+        favoriten: favoriten, uhr: uhr, GRUND: GRUND,
         merkeBahnhoefe: function (liste) { liste.forEach(function (b) { if (b.rl100 && b.name) rl100Liste[norm(b.name)] = b.rl100; }); }
     };
 

@@ -15,6 +15,9 @@ var EP_DASHBOARD = {
     wetterApi: 'https://api.open-meteo.com/v1/forecast',   // Diagramm „Wetter 48 Stunden“ (Modell ICON des DWD)
     nachrichten: { region: 11, anzahl: 6 },                // tagesschau: 11 = Rheinland-Pfalz
     meldungen: 8,                                           // so viele Warnmeldungen in der Liste zeigen
+    // Kartenebenen für data-ebenen="orm" bzw. "dipul" (Bahn- und Luftverkehrs-Dashboard)
+    orm: 'https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',
+    dipul: { url: 'https://uas-betrieb.de/geoservices/dipul/wms', ebenen: 'kontrollzonen,flughaefen,flugplaetze,flugbeschraenkungsgebiete,temporaere_betriebseinschraenkungen,krankenhaeuser,industrieanlagen,kraftwerke,justizvollzugsanstalten,militaerische_anlagen' },
     aktualisieren: 300,                                     // Sekunden (0 = aus)
     zeitlimit: 15
 };
@@ -499,7 +502,10 @@ var EP_DASHBOARD = {
         var el = gibt('ep-dbKarte'), ebenen = (el.getAttribute('data-ebenen') || 'warn,radar').split(',');
         karte = L.map('ep-dbKarte', { zoomControl: !!el.getAttribute('data-zoom'), attributionControl: true, scrollWheelZoom: false })
             .setView([D.ort.lat, D.ort.lon], +(el.getAttribute('data-zoom') || 8));
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri, HERE, Garmin, © OpenStreetMap', maxZoom: 12 }).addTo(karte);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri, HERE, Garmin, © OpenStreetMap', maxNativeZoom: 16, maxZoom: 17 }).addTo(karte);
+        // Gleiskarte (OpenRailwayMap) und Drohnen-Geozonen (DFS dipul)
+        if (ebenen.indexOf('orm') > -1) L.tileLayer(EP_DASHBOARD.orm, { opacity: 0.85, maxZoom: 17, attribution: '© <a href="https://www.openrailwaymap.org/" target="_blank" rel="noopener">OpenRailwayMap</a> (CC BY-SA)' }).addTo(karte);
+        if (ebenen.indexOf('dipul') > -1) L.tileLayer.wms(EP_DASHBOARD.dipul.url, { layers: EP_DASHBOARD.dipul.ebenen, format: 'image/png', transparent: true, opacity: 0.5, attribution: '© DFS, BKG (dipul)' }).addTo(karte);
         if (ebenen.indexOf('fwi') > -1) {
             var F = (window.EP_LAGEBILD && window.EP_LAGEBILD.feuerwetter) || { wms: 'https://maps.effis.emergency.copernicus.eu/effis', layer: 'mf010.fwi' }, h = new Date();
             L.tileLayer.wms(F.wms, { layers: F.layer, format: 'image/png', transparent: true, opacity: 0.55, attribution: 'EFFIS/Copernicus',
