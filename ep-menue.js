@@ -60,8 +60,10 @@ var EP_MENUE = {
         { text: 'Einsatzhilfen', url: 'hilfen.html' },
         // Nachrichten der tagesschau: Region und bundesweit (Tagesschau-API, ep-nachrichten.js)
         { text: 'Nachrichten', url: 'nachrichten.html' },
-        // Bahnhöfe, Tafeln, Strecken, Zugkarte und Zugverbindungen liegen unter "Bahn" (bahn.html)
+        // Bahnhöfe, Tafeln, Gleispläne, Strecken, Zugkarte und Zugverbindungen liegen unter "Bahn" (bahn.html)
         { text: 'Bahn', url: 'bahn.html' },
+        // Luftlage: Hubschrauber/Flugzeuge live, Flugwetter, Drohnen-Geozonen (ep-dashboard-luft.js)
+        { text: 'Luftverkehr', url: 'dashboard-luft.html' },
         // Reise- und Sicherheitshinweise des Auswärtigen Amts (ep-reisewarnungen.js)
         { text: 'Reisewarnungen', url: 'reisewarnungen.html' },
         { trenner: true },

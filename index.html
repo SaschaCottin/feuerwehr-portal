@@ -19,7 +19,7 @@
 
   -->
 
-  <link rel="stylesheet" href="style-sp.css?v=20261203e">
+  <link rel="stylesheet" href="style-sp.css?v=20261203f">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#b71c1c">
   <link rel="icon" href="fw-logo.png" type="image/png">
@@ -72,8 +72,8 @@
        (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
        die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
        (navData, renderNav) und muss direkt danach stehen. -->
-  <script src="ep-sp-listen.js?v=20261203e"></script>
-  <script src="ep-menue.js?v=20261203e"></script>
+  <script src="ep-sp-listen.js?v=20261203f"></script>
+  <script src="ep-menue.js?v=20261203f"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -168,11 +168,13 @@
     var DASHBOARD_KACHELN = [
         { text: 'Dashboard Hochwasser', url: 'dashboard-hochwasser.html', kuerzel: 'HW', untertitel: 'Pegel Rhein, Mosel, Lahn mit Vorhersage, Hochwassergefahr RLP, Landespegel, Niederschlag in den Einzugsgebieten' },
         { text: 'Dashboard Waldbrand', url: 'dashboard-waldbrand.html', kuerzel: 'WALD', untertitel: 'Feuerwetter-Index der Waldgebiete, Trockenheit, Luftfeuchte, Wind, Karte mit Rettungspunkten' },
-        { text: 'Dashboard Verkehr', url: 'dashboard-verkehr.html', kuerzel: 'VERK', untertitel: 'Autobahn-Sperrungen, Meldungen und Baustellen mit Karte, Glätte, Sicht, Rhein-Schifffahrt' }
+        { text: 'Dashboard Verkehr', url: 'dashboard-verkehr.html', kuerzel: 'VERK', untertitel: 'Autobahn-Sperrungen, Meldungen und Baustellen mit Karte, Glätte, Sicht, Rhein-Schifffahrt' },
+        { text: 'Dashboard Bahn', url: 'dashboard-bahn.html', kuerzel: 'ZUG', untertitel: 'Zugausfälle, Verspätungen, Baustellen- und Störungsmeldungen an den Bahnhöfen rund um Koblenz, Gleiskarte' },
+        { text: 'Dashboard Luftverkehr', url: 'dashboard-luft.html', kuerzel: 'LUFT', untertitel: 'Hubschrauber und Flugzeuge live, Notfall-Transponder, Flugwetter, Drohnen-Geozonen, Landeplätze' }
     ];
     var IMMER_ZEIGEN = {
         'dashboard.html': { kuerzel: 'LAGE', untertitel: 'Gesamtlage auf einen Blick: Warnungen, Wetter, Pegel, Hochwasser, Feuerwetter, Verkehr, Strahlung – mit Diagrammen und Karte' },
-        'bahn.html': { kuerzel: 'BAHN', untertitel: 'Bahnhöfe, Tafeln, Strecken, Zugkarte und Zugverbindungen' },
+        'bahn.html': { kuerzel: 'BAHN', untertitel: 'Bahnhöfe, Tafeln, Gleispläne, Strecken, Zugkarte und Zugverbindungen' },
         'warnungen.html': { kuerzel: 'WARN', untertitel: 'NINA für Koblenz und Umgebung: MoWaS, KATWARN, BIWAPP, Unwetter, Hochwasser' },
         'lagebild.html': { kuerzel: 'BILD', untertitel: 'Pegel mit Rhein-Vorhersage, Hochwasser (Ahr, Wied, Nette), Feuerwetter, Autobahn-Sperrungen und Baustellen, Strahlung' },
         'karte.html': { kuerzel: 'KARTE', untertitel: 'Radar, Blitze, Unwetter, Feuerwetter, Hydranten (VWM/enm), Feuerwachen, Krankenhäuser, Löschwasser, Rettungspunkte' },
