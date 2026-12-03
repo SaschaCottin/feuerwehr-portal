@@ -22,7 +22,9 @@
 // Portalname: erscheint im Kopf, im Seitentitel (Browser-Tab) und in der Fußzeile aller Seiten.
 // Hier den eigenen Namen eintragen, z. B. 'Freiwillige Feuerwehr Musterstadt'.
 var EP_PORTAL = {
-    name: 'Feuerwehr-Portal'
+    name: 'Feuerwehr-Portal',
+    // Zeile unter dem Namen im Kopf aller Seiten
+    untertitel: 'Freiwillige Feuerwehr Koblenz – Einheit 39 Güls'
 };
 
 var EP_MENUE = {
@@ -182,6 +184,8 @@ window.epTitel = function (zusatz) {
         if (h) h.textContent = n;
         var s = document.querySelectorAll('.ep-portalname');
         for (var i = 0; i < s.length; i++) s[i].textContent = n;
+        var u = document.querySelectorAll('.ep-untertitel');
+        if (window.EP_PORTAL && EP_PORTAL.untertitel) for (var k = 0; k < u.length; k++) u[k].textContent = EP_PORTAL.untertitel;
         if (n !== 'Feuerwehr-Portal') document.title = document.title.replace('Feuerwehr-Portal', n);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', epKopf);
