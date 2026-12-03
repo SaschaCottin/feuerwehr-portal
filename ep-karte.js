@@ -12,6 +12,9 @@
  *     Hydranten und Löschwasser erst ab einer Mindest-Zoomstufe (sonst zu viele Punkte).
  *     Hinweis: OSM-Daten werden ehrenamtlich gepflegt und sind nicht vollständig – kein Ersatz für
  *     amtliche Hydrantenpläne.
+ *   - Hydranten der Vereinigten Wasserwerke Mittelrhein (VWM, betreut von Energienetze Mittelrhein enm):
+ *     öffentlicher ArcGIS-Dienst „Hydranten VWM“ (Art, Nennweite, Nummer), ebenfalls nur der sichtbare
+ *     Ausschnitt ab Mindest-Zoomstufe. Weitere ArcGIS-Punktdienste lassen sich unter arcgis.ebenen ergänzen.
  */
 
 // =====================================================================
@@ -43,9 +46,20 @@ var EP_KARTE = {
             { name: 'Feuerwachen',  filter: ['nwr["amenity"="fire_station"]'], farbe: '#b71c1c', kuerzel: 'FW', abZoom: 9,  sichtbar: true },
             { name: 'Krankenhäuser (Notaufnahme)', filter: ['nwr["amenity"="hospital"]["emergency"="yes"]', 'nwr["healthcare"="hospital"]["emergency"="yes"]'], farbe: '#1d4ed8', kuerzel: 'H', abZoom: 9, sichtbar: true },
             { name: 'Löschwasser (Brunnen, Teiche, Saugstellen)', filter: ['nwr["emergency"~"^(water_tank|suction_point|fire_water_pond|fire_well)$"]'], farbe: '#0891b2', kuerzel: 'W', abZoom: 13, sichtbar: true },
-            { name: 'Hydranten',    filter: ['node["emergency"="fire_hydrant"]'], farbe: '#dc2626', punkt: true, abZoom: 15, sichtbar: true }
+            { name: 'Hydranten (OpenStreetMap)', filter: ['node["emergency"="fire_hydrant"]'], farbe: '#dc2626', punkt: true, abZoom: 15, sichtbar: false }
         ],
         attribution: 'Objekte: © OpenStreetMap-Mitwirkende (ODbL)',
+        zeitlimit: 30
+    },
+
+    // Punktdaten aus öffentlichen ArcGIS-Diensten (FeatureServer-Layer); felder: Feldname -> Beschriftung im Popup
+    arcgis: {
+        ebenen: [
+            { name: 'Hydranten VWM / enm', url: 'https://services6.arcgis.com/Saq3s6N8xUKDOb8W/arcgis/rest/services/Hydranten_VWM/FeatureServer/0',
+              titel: 'BART', felder: { BART: 'Art', DN: 'Nennweite (DN)', NRNEU: 'Nummer' },
+              farbe: '#1565c0', punkt: true, abZoom: 14, sichtbar: true,
+              attribution: 'Hydranten: Vereinigte Wasserwerke Mittelrhein / Energienetze Mittelrhein' }
+        ],
         zeitlimit: 30
     },
 
@@ -65,7 +79,7 @@ var EP_KARTE = {
     }
     function zwei(n) { return (n < 10 ? '0' : '') + n; }
 
-    var karte, dwdEbenen = [], osmEbenen = [], ladeTimer = null, abfrageNr = 0, overpassNr = 0;
+    var karte, dwdEbenen = [], osmEbenen = [], agsEbenen = [], ladeTimer = null, abfrageNr = 0, overpassNr = 0;
 
     // -----------------------------------------------------------------
     // Overpass: Objekte im sichtbaren Ausschnitt
@@ -130,11 +144,53 @@ var EP_KARTE = {
         }) });
     }
 
+    // -----------------------------------------------------------------
+    // ArcGIS-Punktdienste (z. B. Hydranten VWM/enm): sichtbarer Ausschnitt
+    // -----------------------------------------------------------------
+    function ladeArcgis(e, b, bbox) {
+        var nr = e.nr = (e.nr || 0) + 1;
+        var ctrl = window.AbortController ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, (K.arcgis.zeitlimit || 30) * 1000) : null;
+        var q = e.url + '/query?f=json&where=1%3D1&outFields=' + encodeURIComponent(Object.keys(e.felder).join(',')) +
+            '&geometry=' + [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (x) { return x.toFixed(5); }).join(',') +
+            '&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outSR=4326&returnGeometry=true';
+        e.anzahl = null; e.fehler = null; zeigeStatus();
+        fetch(q, { signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }).then(function (d) {
+            if (timer) clearTimeout(timer);
+            if (nr !== e.nr) return;
+            if (!d || d.error || !Array.isArray(d.features)) throw new Error(d && d.error && d.error.message || 'ungültige Antwort');
+            e.gruppe.clearLayers(); e.bbox = bbox; e.anzahl = 0; e.mehr = !!d.exceededTransferLimit;
+            d.features.forEach(function (f) {
+                var g = f.geometry, a = f.attributes || {};
+                if (!g || g.x == null || g.y == null) return;
+                var zeilen = Object.keys(e.felder).filter(function (k) { return a[k] != null && a[k] !== '' && k !== e.titel; }).map(function (k) {
+                    return '<tr><td>' + esc(e.felder[k]) + '</td><td>' + esc(a[k]) + '</td></tr>';
+                });
+                marker(e, null, g.y, g.x).bindPopup('<b>' + esc(a[e.titel] || e.name) + '</b>' +
+                    (zeilen.length ? '<table class="ep-kt-tags">' + zeilen.join('') + '</table>' : '') +
+                    '<div class="ep-kt-osm">Quelle: ' + esc(e.attribution) + '</div>').addTo(e.gruppe);
+                e.anzahl++;
+            });
+            zeigeStatus();
+        }).then(null, function (err) {
+            if (timer) clearTimeout(timer);
+            if (nr !== e.nr) return;
+            e.fehler = err && err.name === 'AbortError' ? 'Zeitüberschreitung' : (err && err.message) || 'Fehler';
+            zeigeStatus();
+        });
+    }
+
     function ladeObjekte() {
         var z = karte.getZoom(), b = karte.getBounds();
         var bbox = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(4); }).join(',');
         var aktiv = osmEbenen.filter(function (e) { return karte.hasLayer(e.gruppe); });
-        osmEbenen.forEach(function (e) { if (z < e.abZoom) { e.gruppe.clearLayers(); e.bbox = null; } });
+        osmEbenen.concat(agsEbenen).forEach(function (e) { if (z < e.abZoom) { e.gruppe.clearLayers(); e.bbox = null; } });
+        agsEbenen.forEach(function (e) {
+            if (karte.hasLayer(e.gruppe) && z >= e.abZoom && e.bbox !== bbox) ladeArcgis(e, b, bbox);
+        });
         var laden = aktiv.filter(function (e) { return z >= e.abZoom && e.bbox !== bbox; });
         zeigeStatus();
         if (!laden.length) return;
@@ -172,11 +228,13 @@ var EP_KARTE = {
 
     function zeigeStatus() {
         var z = karte.getZoom();
-        $('ep-ktStatus').innerHTML = osmEbenen.filter(function (e) { return karte.hasLayer(e.gruppe); }).map(function (e) {
+        $('ep-ktStatus').innerHTML = osmEbenen.concat(agsEbenen).filter(function (e) { return karte.hasLayer(e.gruppe); }).map(function (e) {
             var n = e.name.replace(/\s*\(.*\)$/, '');
+            if (e.fehler && z >= e.abZoom) return '<span class="ep-kt-info ep-wn-fehlertext">' + esc(n) + ': nicht abrufbar (' + esc(e.fehler) + ')</span>';
             return z < e.abZoom
                 ? '<span class="ep-kt-info">' + esc(n) + ': ab Zoomstufe ' + e.abZoom + ' (näher heranzoomen)</span>'
-                : '<span class="ep-kt-info"><span class="ep-kt-farbe" style="background:' + e.farbe + '"></span>' + esc(n) + ': ' + (e.anzahl == null ? '…' : e.anzahl) + '</span>';
+                : '<span class="ep-kt-info"><span class="ep-kt-farbe" style="background:' + e.farbe + '"></span>' + esc(n) + ': ' +
+                  (e.anzahl == null ? '…' : e.anzahl + (e.mehr ? '+ (Ausschnitt verkleinern)' : '')) + '</span>';
         }).join('');
     }
 
@@ -231,6 +289,14 @@ var EP_KARTE = {
             auswahl['<span class="ep-kt-farbe" style="background:' + w.farbe + '"></span>' + esc(w.name)] = e.gruppe;
             if (w.sichtbar) e.gruppe.addTo(karte);
         });
+        (K.arcgis && K.arcgis.ebenen || []).forEach(function (w) {
+            var e = { name: w.name, url: w.url, titel: w.titel, felder: w.felder, farbe: w.farbe, punkt: w.punkt, abZoom: w.abZoom,
+                      attribution: w.attribution, gruppe: L.layerGroup(), bbox: null, anzahl: null };
+            agsEbenen.push(e);
+            auswahl['<span class="ep-kt-farbe" style="background:' + w.farbe + '"></span>' + esc(w.name)] = e.gruppe;
+            if (w.sichtbar) e.gruppe.addTo(karte);
+            if (w.attribution) karte.attributionControl.addAttribution(w.attribution);
+        });
         karte.attributionControl.addAttribution(K.overpass.attribution);
         L.control.layers(null, auswahl, { collapsed: false }).addTo(karte);
         L.control.scale({ imperial: false }).addTo(karte);
@@ -242,7 +308,7 @@ var EP_KARTE = {
 
         $('ep-ktNeuLaden').addEventListener('click', function () {
             aktualisiereWetter();
-            osmEbenen.forEach(function (e) { e.bbox = null; });
+            osmEbenen.concat(agsEbenen).forEach(function (e) { e.bbox = null; });
             ladeObjekte();
         });
         $('ep-ktStandort').addEventListener('click', function () {
