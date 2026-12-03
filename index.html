@@ -173,8 +173,14 @@
     var ZEIGE_FUSS  = false;  // true = Anzahl Einträge/Kapitel und "neu"-Hinweis unten in der Kachel
     var ZEIGE_WEITERE = false; // true = Gruppe "Weitere Seiten" (Globale Suche, Gesamtübersicht) anzeigen
     // Diese Seiten erscheinen immer als eigene Kachel (auch wenn ZEIGE_WEITERE = false)
+    // Lagefeld-Dashboards: erscheinen direkt hinter der Kachel "Dashboard"
+    var DASHBOARD_KACHELN = [
+        { text: 'Dashboard Hochwasser', url: 'dashboard-hochwasser.html', kuerzel: 'HW', untertitel: 'Pegel Rhein, Mosel, Lahn mit Vorhersage, Hochwassergefahr RLP, Landespegel, Niederschlag in den Einzugsgebieten' },
+        { text: 'Dashboard Waldbrand', url: 'dashboard-waldbrand.html', kuerzel: 'WALD', untertitel: 'Feuerwetter-Index der Waldgebiete, Trockenheit, Luftfeuchte, Wind, Karte mit Rettungspunkten' },
+        { text: 'Dashboard Verkehr', url: 'dashboard-verkehr.html', kuerzel: 'VERK', untertitel: 'Autobahn-Sperrungen, Meldungen und Baustellen mit Karte, Glätte, Sicht, Rhein-Schifffahrt' }
+    ];
     var IMMER_ZEIGEN = {
-        'dashboard.html': { kuerzel: 'LAGE', untertitel: 'Alles auf einen Blick: Warnungen, Wetter, Pegel, Hochwasser, Feuerwetter, Verkehr, Strahlung – mit Diagrammen und Karte' },
+        'dashboard.html': { kuerzel: 'LAGE', untertitel: 'Gesamtlage auf einen Blick: Warnungen, Wetter, Pegel, Hochwasser, Feuerwetter, Verkehr, Strahlung – mit Diagrammen und Karte' },
         'bahn.html': { kuerzel: 'BAHN', untertitel: 'Bahnhöfe, Tafeln, Strecken, Zugkarte und Zugverbindungen' },
         'warnungen.html': { kuerzel: 'WARN', untertitel: 'NINA für Koblenz und Umgebung: MoWaS, KATWARN, BIWAPP, Unwetter, Hochwasser' },
         'lagebild.html': { kuerzel: 'BILD', untertitel: 'Pegel mit Rhein-Vorhersage, Hochwasser (Ahr, Wied, Nette), Feuerwetter, Autobahn-Sperrungen und Baustellen, Strahlung' },
@@ -335,6 +341,9 @@
         weitere.forEach(function (i) {
             var z = IMMER_ZEIGEN[String(i.url || '').toLowerCase()];
             if (z) immer.push({ titel: ohneHtml(i.text), url: zielUrl(i.url), extra: true, kuerzel: z.kuerzel || kuerzelVon('', i.text), untertitel: z.untertitel || '' });
+            if (z && /^dashboard\.html$/i.test(i.url || '')) DASHBOARD_KACHELN.forEach(function (d) {
+                immer.push({ titel: d.text, url: zielUrl(d.url), extra: true, kuerzel: d.kuerzel, untertitel: d.untertitel });
+            });
         });
         var extra = weitere.map(function (i) {
             var istSuche = /^suche\.html?$/i.test(i.url || '');
