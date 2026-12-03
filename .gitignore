@@ -18,3 +18,5 @@ _Stand.txt
 *.tmp
 Thumbs.db
 desktop.ini
+# Veröffentlichungs-Skript (nur lokal nötig)
+Veroeffentlichen.cmd
