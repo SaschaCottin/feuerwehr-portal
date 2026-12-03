@@ -1670,7 +1670,10 @@ body:has(.ep-db-seite) { background: #0f141c !important; }
 
 /* Dashboards: Reiter und Lagefeld-Bausteine */
 #ep-root .ep-db-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-#ep-root .ep-db-tabs a { padding: 5px 12px; border-radius: 6px; font-size: 13px; color: #cbd5e1 !important; text-decoration: none; border: 1px solid #33445f; background: #1b2433; }
+/* Untertitel „Koblenz und Umgebung“ weglassen, wenn es eng wird – damit Tabs, Uhr und Knöpfe in eine Zeile passen */
+@media (max-width: 1750px) { #ep-root .ep-db-leiste-titel small { display: none; } }
+@media (max-width: 1450px) { #ep-root .ep-db-leiste { gap: 10px; } #ep-root .ep-db-uhr b { font-size: 24px; } }
+#ep-root .ep-db-tabs a { padding: 5px 9px; border-radius: 6px; font-size: 13px; color: #cbd5e1 !important; text-decoration: none; border: 1px solid #33445f; background: #1b2433; }
 #ep-root .ep-db-tabs a:hover { background: #223047; color: #fff !important; }
 #ep-root .ep-db-tabs a.aktiv { background: #b71c1c; border-color: #b71c1c; color: #fff !important; font-weight: 700; }
 #ep-root .ep-db-farbe { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
