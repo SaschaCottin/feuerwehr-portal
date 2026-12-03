@@ -1489,3 +1489,66 @@ body.ep-wn-offen { overflow: hidden; }
 #ep-root .ep-kt-osm { margin-top: 6px; font-size: 11.5px; }
 #ep-root .leaflet-control-layers { font-size: 12.5px; line-height: 1.6; }
 @media (max-width: 700px) { #ep-root .ep-kt-karte { height: 65vh; min-height: 320px; } }
+
+/* =====================================================================
+   LAGEBILD: Pegelvorhersage und Feuerwetter
+   ===================================================================== */
+#ep-root .ep-lb-vorhersage { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+#ep-root .ep-lb-vh-werte { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 14px 0; font-size: 13px; }
+#ep-root .ep-lb-diagramm { display: block; width: 100%; height: 200px; padding: 6px 8px 0; box-sizing: border-box; }
+#ep-root .ep-lb-diagramm .gitter { stroke: #eee5e2; stroke-width: 1; }
+#ep-root .ep-lb-diagramm .achse { font-size: 10px; fill: #7a6b68; }
+#ep-root .ep-lb-diagramm .gemessen { fill: none; stroke: #1d4ed8; stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+#ep-root .ep-lb-diagramm .vorhersage { fill: none; stroke: #b71c1c; stroke-width: 2.2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+#ep-root .ep-lb-diagramm .abschaetzung { fill: none; stroke: #e0a49e; stroke-width: 2; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
+#ep-root .ep-lb-diagramm .jetzt { stroke: #555; stroke-width: 1; stroke-dasharray: 2 2; }
+#ep-root .ep-lb-diagramm .marke { stroke-width: 1.2; stroke-dasharray: 8 3; }
+#ep-root .ep-lb-diagramm .marke.mw { stroke: #16a34a; }
+#ep-root .ep-lb-diagramm .marke.mi { stroke: #ea580c; }
+#ep-root .ep-lb-diagramm .marke.mii { stroke: #b91c1c; }
+#ep-root .ep-lb-diagramm .marke-text { font-size: 9.5px; }
+#ep-root .ep-lb-vh-leg { display: inline-block; width: 18px; height: 0; border-top: 2px solid #1d4ed8; vertical-align: middle; }
+#ep-root .ep-lb-vh-leg.vorhersage { border-top: 2px dashed #b71c1c; }
+#ep-root .ep-lb-vh-leg.abschaetzung { border-top: 2px dotted #e0a49e; }
+#ep-root .ep-lb-fwi-tage { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; padding: 12px 14px; }
+#ep-root .ep-lb-fwi-tag { border-radius: 8px; padding: 8px 10px; background: #f3eeec; color: #555; text-align: center; }
+#ep-root .ep-lb-fwi-datum { font-size: 12px; opacity: .85; }
+#ep-root .ep-lb-fwi-stufe { font-size: 16px; font-weight: 700; margin: 2px 0; }
+#ep-root .ep-lb-fwi-wert { font-size: 11px; opacity: .85; }
+@media (max-width: 520px) { #ep-root .ep-lb-vorhersage { grid-template-columns: 1fr; } }
+
+/* =====================================================================
+   EINSATZHILFEN (hilfen.html)
+   ===================================================================== */
+#ep-root .ep-hf-suche { width: 100%; box-sizing: border-box; font-size: 18px; padding: 10px 14px; margin-top: 8px;
+  border: 1px solid var(--border-color); border-radius: 8px; }
+#ep-root .ep-hf-suche:focus { outline: 2px solid var(--accent-blue); border-color: transparent; }
+#ep-root .ep-hf-stoff { display: flex; gap: 16px; align-items: flex-start; padding: 12px 14px; margin-bottom: 10px; }
+#ep-root .ep-hf-tafel { flex: 0 0 auto; width: 92px; border: 3px solid #111; border-radius: 3px; background: #f39200;
+  font: 700 20px/1 Arial, Helvetica, sans-serif; color: #111; text-align: center; }
+#ep-root .ep-hf-tafel div { padding: 6px 0; min-height: 20px; }
+#ep-root .ep-hf-tafel div + div { border-top: 3px solid #111; }
+#ep-root .ep-hf-stoff-text { min-width: 0; }
+#ep-root .ep-hf-stoff-name { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+#ep-root .ep-hf-gz { margin-top: 8px; font-size: 13px; line-height: 1.45; background: #fbf5f3; border-radius: 6px; padding: 6px 10px; }
+#ep-root .ep-hf-gz hr { border: 0; border-top: 1px solid var(--border-color); margin: 6px 0; }
+#ep-root .ep-hf-links { margin-top: 6px; font-size: 12px; }
+#ep-root .ep-hf-rechner { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+#ep-root .ep-hf-felder { display: grid; gap: 6px; padding: 12px 14px 4px; }
+#ep-root .ep-hf-feld { display: grid; grid-template-columns: 1fr 110px 90px; align-items: center; gap: 8px; font-size: 13px; }
+#ep-root .ep-hf-feld input, #ep-root .ep-hf-feld select { width: 100%; box-sizing: border-box; padding: 5px 8px; font-size: 14px;
+  border: 1px solid var(--border-color); border-radius: 6px; background: #fff; }
+#ep-root .ep-hf-feld em { font-style: normal; color: var(--text-muted); font-size: 12px; }
+#ep-root .ep-hf-ergebnis { padding: 8px 14px 12px; font-size: 13px; line-height: 1.6; }
+#ep-root .ep-hf-gross { font-size: 18px; font-weight: 700; color: var(--brand-color); margin: 4px 0; }
+@media (max-width: 520px) { #ep-root .ep-hf-feld { grid-template-columns: 1fr 90px; } #ep-root .ep-hf-feld em { grid-column: 2; }
+  #ep-root .ep-hf-stoff { flex-direction: column; } }
+
+/* Sonne, Dämmerung und Mond (wetter.html) */
+#ep-root .ep-sn-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+#ep-root .ep-sn-raster .card { overflow: visible; }
+#ep-root .ep-sn-tab { width: 100%; border-collapse: collapse; table-layout: auto; }
+#ep-root .ep-sn-tab td { padding: 5px 14px; font-size: 13px; border-top: 1px solid #f1ebe9; width: auto; }
+#ep-root .ep-sn-tab td + td { text-align: right; white-space: normal; }
+#ep-root .ep-sn-tab td:first-child { width: 55%; }
+#ep-root .ep-sn-mond { font-size: 20px; line-height: 1; }

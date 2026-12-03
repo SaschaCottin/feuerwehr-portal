@@ -37,15 +37,25 @@ var EP_KARTE = {
         attribution: 'Wetter: © Deutscher Wetterdienst'
     },
 
+    // Weitere Kartendienste (WMS); heute: true = Tageswert von heute anfordern (Parameter time)
+    weitereWms: [
+        { name: 'Feuerwetter-Index (EFFIS)', url: 'https://maps.effis.emergency.copernicus.eu/effis', layer: 'mf010.fwi',
+          deckkraft: 0.45, sichtbar: false, heute: true, attribution: 'Feuerwetter: EFFIS / Copernicus' }
+    ],
+
+    // Tägliche Kopie der OpenStreetMap-Objekte (Daten_OSM.js, erzeugt von werkzeuge/osm/hole_osm.py per GitHub Action).
+    // Ebenen mit "datei" werden daraus gezeigt; fehlt die Datei, wird live über Overpass abgefragt.
+
     // OpenStreetMap-Objekte (Overpass); abZoom = erst ab dieser Zoomstufe laden
     overpass: {
         // Server der Reihe nach probiert (überlastete Server antworten mit Fehler oder "remark")
         api: ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
               'https://overpass.kumi.systems/api/interpreter'],
         ebenen: [
-            { name: 'Feuerwachen',  filter: ['nwr["amenity"="fire_station"]'], farbe: '#b71c1c', kuerzel: 'FW', abZoom: 9,  sichtbar: true },
-            { name: 'Krankenhäuser (Notaufnahme)', filter: ['nwr["amenity"="hospital"]["emergency"="yes"]', 'nwr["healthcare"="hospital"]["emergency"="yes"]'], farbe: '#1d4ed8', kuerzel: 'H', abZoom: 9, sichtbar: true },
-            { name: 'Löschwasser (Brunnen, Teiche, Saugstellen)', filter: ['nwr["emergency"~"^(water_tank|suction_point|fire_water_pond|fire_well)$"]'], farbe: '#0891b2', kuerzel: 'W', abZoom: 13, sichtbar: true },
+            { name: 'Feuerwachen',  filter: ['nwr["amenity"="fire_station"]'], datei: 'fw', farbe: '#b71c1c', kuerzel: 'FW', abZoom: 9,  sichtbar: true },
+            { name: 'Krankenhäuser (Notaufnahme)', filter: ['nwr["amenity"="hospital"]["emergency"="yes"]', 'nwr["healthcare"="hospital"]["emergency"="yes"]'], datei: 'kh', farbe: '#1d4ed8', kuerzel: 'H', abZoom: 9, sichtbar: true },
+            { name: 'Löschwasser (Brunnen, Teiche, Saugstellen)', filter: ['nwr["emergency"~"^(water_tank|suction_point|fire_water_pond|fire_well)$"]'], datei: 'lw', farbe: '#0891b2', kuerzel: 'W', abZoom: 13, sichtbar: true },
+            { name: 'Rettungspunkte (Wald)', filter: ['node["highway"="emergency_access_point"]'], datei: 'rp', farbe: '#15803d', kuerzel: 'RP', abZoom: 11, sichtbar: false },
             { name: 'Hydranten (OpenStreetMap)', filter: ['node["emergency"="fire_hydrant"]'], farbe: '#dc2626', punkt: true, abZoom: 15, sichtbar: false }
         ],
         attribution: 'Objekte: © OpenStreetMap-Mitwirkende (ODbL)',
@@ -118,6 +128,7 @@ var EP_KARTE = {
         'fire_hydrant:type': 'Art', 'fire_hydrant:position': 'Lage', 'fire_hydrant:diameter': 'Nennweite',
         'fire_hydrant:pressure': 'Druck', 'flow_rate': 'Durchfluss', 'water_volume': 'Volumen', 'ref': 'Nummer',
         'operator': 'Betreiber', 'water_source': 'Wasserquelle', 'emergency': 'Art', 'name': 'Name',
+        'emergency_access_point:ref': 'Rettungspunkt-Nr.', 'description': 'Beschreibung',
         'addr:street': 'Straße', 'addr:housenumber': 'Hausnr.', 'addr:city': 'Ort', 'phone': 'Telefon', 'website': 'Webseite'
     };
     var WERTE = { pillar: 'Überflurhydrant', underground: 'Unterflurhydrant', wall: 'Wandhydrant', pipe: 'Steigleitung',
@@ -131,7 +142,7 @@ var EP_KARTE = {
         });
         return '<b>' + esc(t.name || e.name.replace(/\s*\(.*\)$/, '').replace(/en$/, '')) + '</b>' +
             (zeilen.length ? '<table class="ep-kt-tags">' + zeilen.join('') + '</table>' : '') +
-            '<div class="ep-kt-osm"><a href="https://www.openstreetmap.org/' + esc(el.type) + '/' + esc(el.id) + '" target="_blank" rel="noopener">in OpenStreetMap ansehen</a></div>';
+            (el.type ? '<div class="ep-kt-osm"><a href="https://www.openstreetmap.org/' + esc(el.type) + '/' + esc(el.id) + '" target="_blank" rel="noopener">in OpenStreetMap ansehen</a></div>' : '');
     }
 
     function marker(e, el, lat, lon) {
@@ -192,6 +203,20 @@ var EP_KARTE = {
             if (karte.hasLayer(e.gruppe) && z >= e.abZoom && e.bbox !== bbox) ladeArcgis(e, b, bbox);
         });
         var laden = aktiv.filter(function (e) { return z >= e.abZoom && e.bbox !== bbox; });
+        // Ebenen aus der täglichen Kopie (Daten_OSM.js): ohne Serverabfrage zeichnen
+        var kopie = window.epOsmDaten && window.epOsmDaten.ebenen;
+        laden = laden.filter(function (e) {
+            var liste = kopie && e.datei && kopie[e.datei];
+            if (!liste) return true;
+            e.gruppe.clearLayers(); e.bbox = bbox; e.anzahl = 0; e.fehler = null;
+            liste.forEach(function (x) {
+                if (!b.contains([x[0], x[1]])) return;
+                var typ = { n: 'node', w: 'way', r: 'relation' }[String(x[3] || '').charAt(0)];
+                marker(e, null, x[0], x[1]).bindPopup(popup(e, { tags: x[2] || {}, type: typ, id: String(x[3] || '').slice(1) })).addTo(e.gruppe);
+                e.anzahl++;
+            });
+            return false;
+        });
         zeigeStatus();
         if (!laden.length) return;
         var nr = ++abfrageNr;
@@ -202,7 +227,7 @@ var EP_KARTE = {
             if (nr !== abfrageNr) return;
             var el = (d && d.elements) || [];
             laden.forEach(function (e) {
-                e.gruppe.clearLayers(); e.bbox = bbox; e.anzahl = 0;
+                e.gruppe.clearLayers(); e.bbox = bbox; e.anzahl = 0; e.fehler = null;
                 el.forEach(function (x) {
                     var t = x.tags || {};
                     var passt = e.filter.some(function (f) {
@@ -222,15 +247,17 @@ var EP_KARTE = {
             zeigeStatus();
         }, function (err) {
             if (nr !== abfrageNr) return;
-            $('ep-ktStatus').innerHTML = '<span class="ep-wn-fehlertext">OpenStreetMap-Objekte nicht abrufbar (' + esc(err.message) + '). Später erneut versuchen.</span>';
+            laden.forEach(function (e) { e.fehler = err.message; });
+            zeigeStatus();
         });
     }
 
     function zeigeStatus() {
         var z = karte.getZoom();
-        $('ep-ktStatus').innerHTML = osmEbenen.concat(agsEbenen).filter(function (e) { return karte.hasLayer(e.gruppe); }).map(function (e) {
+        var stand = window.epOsmDaten && window.epOsmDaten.stand;
+        $('ep-ktStatus').innerHTML = (stand ? '<span class="ep-kt-info ep-wn-meta">OpenStreetMap-Stand: ' + esc(stand) + '</span>' : '') + osmEbenen.concat(agsEbenen).filter(function (e) { return karte.hasLayer(e.gruppe); }).map(function (e) {
             var n = e.name.replace(/\s*\(.*\)$/, '');
-            if (e.fehler && z >= e.abZoom) return '<span class="ep-kt-info ep-wn-fehlertext">' + esc(n) + ': nicht abrufbar (' + esc(e.fehler) + ')</span>';
+            if (e.fehler && z >= e.abZoom) return '<span class="ep-kt-info ep-wn-fehlertext">' + esc(n) + ': nicht abrufbar (' + esc(e.fehler) + (e.filter ? ', OpenStreetMap-Server gestört' : '') + ')</span>';
             return z < e.abZoom
                 ? '<span class="ep-kt-info">' + esc(n) + ': ab Zoomstufe ' + e.abZoom + ' (näher heranzoomen)</span>'
                 : '<span class="ep-kt-info"><span class="ep-kt-farbe" style="background:' + e.farbe + '"></span>' + esc(n) + ': ' +
@@ -282,8 +309,16 @@ var EP_KARTE = {
             auswahl['Wetter: ' + w.name] = e;
             if (w.sichtbar) e.addTo(karte);
         });
+        var heute = new Date(), heuteIso = heute.getFullYear() + '-' + zwei(heute.getMonth() + 1) + '-' + zwei(heute.getDate());
+        (K.weitereWms || []).forEach(function (w) {
+            var opt = { layers: w.layer, format: 'image/png', transparent: true, opacity: w.deckkraft, attribution: w.attribution, maxZoom: 19 };
+            if (w.heute) opt.time = heuteIso;
+            var e = L.tileLayer.wms(w.url, opt);
+            auswahl[w.name] = e;
+            if (w.sichtbar) e.addTo(karte);
+        });
         K.overpass.ebenen.forEach(function (w) {
-            var e = { name: w.name, filter: w.filter, farbe: w.farbe, kuerzel: w.kuerzel, punkt: w.punkt, abZoom: w.abZoom,
+            var e = { name: w.name, filter: w.filter, datei: w.datei, farbe: w.farbe, kuerzel: w.kuerzel, punkt: w.punkt, abZoom: w.abZoom,
                       gruppe: L.layerGroup(), bbox: null, anzahl: null };
             osmEbenen.push(e);
             auswahl['<span class="ep-kt-farbe" style="background:' + w.farbe + '"></span>' + esc(w.name)] = e.gruppe;

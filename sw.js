@@ -1,0 +1,44 @@
+/*
+ * sw.js – Offline-Kopie des Feuerwehr-Portals (nur auf https, z. B. GitHub Pages)
+ *
+ * Strategie: zuerst aus dem Netz (immer aktuell), bei fehlender Verbindung aus der Kopie.
+ * Gespeichert werden nur Dateien des Portals selbst; Live-Daten fremder Schnittstellen
+ * (Warnungen, Wetter, Pegel …) werden nicht zwischengespeichert.
+ * Bei Änderungen an der Dateiliste VERSION hochzählen.
+ */
+var VERSION = 'fw-portal-v1';
+var KERN = [
+  './', 'index.html', 'warnungen.html', 'wetter.html', 'lagebild.html', 'karte.html', 'hilfen.html', 'nachrichten.html',
+  'reisewarnungen.html', 'style-sp.css', 'ep-sp-listen.js', 'ep-menue.js', 'ep-warnungen.js', 'ep-wetter.js', 'ep-sonne.js',
+  'ep-lagebild.js', 'ep-karte.js', 'ep-hilfen.js', 'ep-nachrichten.js', 'ep-reisewarnungen.js', 'Daten_Gefahrstoffe.js',
+  'leaflet.js', 'leaflet.css', 'fw-wappen.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'
+];
+
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(VERSION).then(function (c) {
+    // einzeln laden, damit eine fehlende Datei nicht alles verhindert
+    return Promise.all(KERN.map(function (u) { return c.add(u).catch(function () {}); }));
+  }).then(function () { return self.skipWaiting(); }));
+});
+
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (alle) {
+    return Promise.all(alle.filter(function (k) { return k !== VERSION; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+
+self.addEventListener('fetch', function (e) {
+  var r = e.request;
+  if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin) return;
+  e.respondWith(fetch(r).then(function (antwort) {
+    if (antwort && antwort.ok) {
+      var kopie = antwort.clone();
+      caches.open(VERSION).then(function (c) { c.put(r, kopie); });
+    }
+    return antwort;
+  }).catch(function () {
+    return caches.match(r, { ignoreSearch: true }).then(function (t) {
+      return t || (r.mode === 'navigate' ? caches.match('index.html') : Response.error());
+    });
+  }));
+});

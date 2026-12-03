@@ -81,6 +81,25 @@ var EP_LAGEBILD = {
         webseite: 'https://odlinfo.bfs.de/'
     },
 
+    // Wasserstandsvorhersage der WSV (PEGELONLINE, Zeitreihe "WV") – nur wenige Rheinpegel haben eine Vorhersage
+    pegelVorhersage: {
+        api: ['https://www.pegelonline.wsv.de/webservices/rest-api/v2'],
+        pegel: [{ id: 'KOBLENZ', name: 'Koblenz (Rhein)' }, { id: 'KAUB', name: 'Kaub (Rhein)' }, { id: 'OESTRICH', name: 'Oestrich (Rhein)' }],
+        rueckblick: 'P2D',   // gemessene Werte der letzten 2 Tage dazu zeigen
+        webseite: 'https://www.pegelonline.wsv.de/'
+    },
+
+    // Feuerwetter-Index (FWI) des Europäischen Waldbrand-Informationssystems EFFIS (Copernicus), Tageswerte als Karte;
+    // die Gefahrenklasse wird aus der Farbe am Standort abgelesen (heute und die folgenden Tage)
+    feuerwetter: {
+        wms: 'https://maps.effis.emergency.copernicus.eu/effis',
+        layer: 'mf010.fwi',
+        lat: 50.3569, lon: 7.5890, ort: 'Koblenz',
+        tage: 6,
+        webseite: 'https://forest-fire.emergency.copernicus.eu/apps/effis_current_situation/',
+        dwd: 'https://www.dwd.de/DE/leistungen/waldbrandgef/waldbrandgef.html'
+    },
+
     // Automatisch neu laden, in Sekunden (0 = aus)
     aktualisieren: 300,
     // Zeitlimit je Abruf in Sekunden
@@ -149,11 +168,12 @@ var EP_LAGEBILD = {
         };
     }
     var holeAutobahn = abrufer(K.autobahn), holePegel = abrufer(K.pegel), holeNina = abrufer(K.nina);
-    var holeHwRlp = abrufer(K.hochwasserRlp), holeOdl = abrufer(K.strahlung);
+    var holeHwRlp = abrufer(K.hochwasserRlp), holeOdl = abrufer(K.strahlung), holeVorhersage = abrufer(K.pegelVorhersage);
 
     // Status je Quelle für die Übersicht oben
-    var status = { autobahn: null, pegel: null, hwrlp: null, nina: null, odl: null };
-    var NAMEN = { autobahn: 'Autobahn', pegel: 'Pegel', hwrlp: 'Hochwasser RLP', nina: 'Warnlage', odl: 'Strahlung' };
+    var status = { autobahn: null, pegel: null, vorhersage: null, hwrlp: null, feuer: null, nina: null, odl: null };
+    var NAMEN = { autobahn: 'Autobahn', pegel: 'Pegel', vorhersage: 'Pegelvorhersage', hwrlp: 'Hochwasser RLP', feuer: 'Feuerwetter',
+                  nina: 'Warnlage', odl: 'Strahlung' };
     function zeichneStatus() {
         $('ep-lbStatus').innerHTML = Object.keys(status).map(function (k) {
             var s = status[k];
@@ -431,11 +451,177 @@ var EP_LAGEBILD = {
     }
 
     // -----------------------------------------------------------------
+    // Wasserstandsvorhersage (PEGELONLINE "WV") als Diagramm
+    // -----------------------------------------------------------------
+    var MARKEN = { MW: 'Mittelwasser', M_I: 'Hochwassermarke I', M_II: 'Hochwassermarke II' };
+
+    function diagramm(gemessen, vorhersage, marken) {
+        var B = 640, H = 200, l = 44, r = 10, o = 10, u = 26;
+        var alle = gemessen.concat(vorhersage);
+        if (!alle.length) return '';
+        var t0 = Math.min.apply(null, alle.map(function (p) { return p.t; })), t1 = Math.max.apply(null, alle.map(function (p) { return p.t; }));
+        var werte = alle.map(function (p) { return p.w; });
+        var markenSicht = marken.filter(function (m) { return m.w <= Math.max.apply(null, werte) * 1.35; });
+        var w0 = Math.min.apply(null, werte.concat(markenSicht.map(function (m) { return m.w; }))), w1 = Math.max.apply(null, werte.concat(markenSicht.map(function (m) { return m.w; })));
+        var pad = Math.max(10, (w1 - w0) * 0.12); w0 = Math.max(0, w0 - pad); w1 += pad;
+        function x(t) { return l + (t - t0) / Math.max(1, t1 - t0) * (B - l - r); }
+        function y(w) { return o + (1 - (w - w0) / Math.max(1, w1 - w0)) * (H - o - u); }
+        function linie(pkt) { return pkt.map(function (p, i) { return (i ? 'L' : 'M') + x(p.t).toFixed(1) + ',' + y(p.w).toFixed(1); }).join(''); }
+        var s = '<svg class="ep-lb-diagramm" viewBox="0 0 ' + B + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Wasserstand und Vorhersage">';
+        // Achse: Werte
+        for (var k = 0; k <= 4; k++) {
+            var wv = w0 + (w1 - w0) * k / 4, yy = y(wv);
+            s += '<line x1="' + l + '" x2="' + (B - r) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" class="gitter"/>' +
+                 '<text x="' + (l - 4) + '" y="' + (yy + 3).toFixed(1) + '" class="achse" text-anchor="end">' + Math.round(wv) + '</text>';
+        }
+        // Achse: Tage (Mitternacht)
+        var d = new Date(t0); d.setHours(24, 0, 0, 0);
+        for (; d.getTime() < t1; d.setDate(d.getDate() + 1)) {
+            var xx = x(d.getTime());
+            s += '<line x1="' + xx.toFixed(1) + '" x2="' + xx.toFixed(1) + '" y1="' + o + '" y2="' + (H - u) + '" class="gitter"/>' +
+                 '<text x="' + (xx + 3).toFixed(1) + '" y="' + (H - 8) + '" class="achse">' + ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + zwei(d.getDate()) + '.' + zwei(d.getMonth() + 1) + '.</text>';
+        }
+        markenSicht.forEach(function (m) {
+            var yy = y(m.w);
+            s += '<line x1="' + l + '" x2="' + (B - r) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" class="marke ' + m.k + '"/>' +
+                 '<text x="' + (B - r - 2) + '" y="' + (yy - 3).toFixed(1) + '" class="achse marke-text" text-anchor="end">' + esc(m.name) + ' ' + m.w + ' cm</text>';
+        });
+        var jetzt = Date.now();
+        if (jetzt > t0 && jetzt < t1) s += '<line x1="' + x(jetzt).toFixed(1) + '" x2="' + x(jetzt).toFixed(1) + '" y1="' + o + '" y2="' + (H - u) + '" class="jetzt"/>';
+        if (gemessen.length) s += '<path d="' + linie(gemessen) + '" class="gemessen"/>';
+        var vh = vorhersage.filter(function (p) { return p.typ === 'forecast'; }), sch = vorhersage.filter(function (p) { return p.typ !== 'forecast'; });
+        if (vh.length) s += '<path d="' + linie(vh) + '" class="vorhersage"/>';
+        if (sch.length) s += '<path d="' + linie((vh.length ? [vh[vh.length - 1]] : []).concat(sch)) + '" class="abschaetzung"/>';
+        return s + '</svg>';
+    }
+
+    function ladeVorhersage() {
+        var V = K.pegelVorhersage;
+        if (!V || !$('ep-lbVorhersage')) return Promise.resolve();
+        status.vorhersage = null; zeichneStatus();
+        var ok = 0;
+        return Promise.all(V.pegel.map(function (pg) {
+            var id = encodeURIComponent(pg.id);
+            return Promise.all([
+                holeVorhersage('/stations/' + id + '/WV/measurements.json'),
+                holeVorhersage('/stations/' + id + '/W/measurements.json?start=' + (V.rueckblick || 'P2D')).then(null, function () { return []; }),
+                holeVorhersage('/stations/' + id + '/W.json?includeCharacteristicValues=true').then(null, function () { return {}; })
+            ]).then(function (r) {
+                ok++;
+                var vorh = (r[0] || []).map(function (p) { return { t: new Date(p.timestamp).getTime(), w: p.value, typ: p.type }; });
+                var gem = (r[1] || []).map(function (p) { return { t: new Date(p.timestamp).getTime(), w: p.value }; });
+                var marken = ((r[2] && r[2].characteristicValues) || []).filter(function (c) { return MARKEN[c.shortname]; })
+                    .map(function (c) { return { k: c.shortname.toLowerCase().replace('_', ''), name: MARKEN[c.shortname], w: c.value }; });
+                var akt = gem.length ? gem[gem.length - 1] : null;
+                var jetztMs = Date.now() - 36e5;
+                var max = vorh.filter(function (p) { return p.typ === 'forecast' && p.t >= jetztMs; }).reduce(function (m, p) { return !m || p.w > m.w ? p : m; }, null);
+                var trend = akt && max ? (max.w - akt.w) : null;
+                var mI = marken.filter(function (m) { return m.k === 'mi'; })[0];
+                var warn = mI && max && max.w >= mI.w;
+                return '<div class="card ep-lb-karte"><div class="ep-wn-region-kopf"><span>' + esc(pg.name) + '</span>' +
+                    (warn ? '<span class="ep-wn-zahl" style="background:#b71c1c;color:#fff">HW-Marke I</span>' : '') + '</div>' +
+                    '<div class="ep-lb-vh-werte">' +
+                    (akt ? '<span>Aktuell <b>' + akt.w + ' cm</b> <span class="ep-wn-meta">(' + esc(zeit(new Date(akt.t).toISOString())) + ')</span></span>' : '') +
+                    (max ? '<span>Höchster Vorhersagewert <b>' + max.w + ' cm</b> <span class="ep-wn-meta">(' + esc(zeit(new Date(max.t).toISOString()) || tagZeit(max.t)) + ')</span></span>' : '') +
+                    (trend != null ? '<span>Tendenz <b>' + (trend > 5 ? '↗ steigend' : trend < -5 ? '↘ fallend' : '→ gleichbleibend') + '</b></span>' : '') +
+                    '</div>' + diagramm(gem, vorh, marken) +
+                    '<div class="ep-wt-station"><span class="ep-lb-vh-leg gemessen"></span> gemessen &nbsp; <span class="ep-lb-vh-leg vorhersage"></span> Vorhersage &nbsp; ' +
+                    '<span class="ep-lb-vh-leg abschaetzung"></span> Abschätzung (unsicher)' +
+                    (vorh.length ? ' &middot; Vorhersage vom ' + esc(tagZeit(new Date((r[0][0] || {}).initialized).getTime())) : '') + '</div></div>';
+            }, function (e) {
+                return '<div class="card ep-lb-karte"><div class="ep-wn-region-kopf"><span>' + esc(pg.name) + '</span></div>' +
+                    '<div class="ep-wn-leer ep-wn-fehlertext">Keine Vorhersage abrufbar (' + esc(e.message) + ').</div></div>';
+            });
+        })).then(function (teile) {
+            $('ep-lbVorhersage').innerHTML = teile.join('');
+            setzeStatus('vorhersage', ok, V.pegel.length);
+            $('ep-lbVorhersageHinweis').innerHTML = ok ? '' : hinweis('Die Wasserstandsvorhersage ist nicht erreichbar.', V.webseite, 'pegelonline.wsv.de');
+        });
+    }
+    function tagZeit(ms) {
+        var d = new Date(ms);
+        if (isNaN(d)) return '';
+        return ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + zwei(d.getDate()) + '.' + zwei(d.getMonth() + 1) + '. ' + zwei(d.getHours()) + ':' + zwei(d.getMinutes()) + ' Uhr';
+    }
+
+    // -----------------------------------------------------------------
+    // Feuerwetter (EFFIS): Farbe der Karte am Standort -> Gefahrenklasse
+    // -----------------------------------------------------------------
+    var FWI_KLASSEN = [
+        { rgb: [156, 255, 192], name: 'gering', bereich: 'unter 11,2' },
+        { rgb: [205, 226, 78], name: 'mäßig', bereich: '11,2 – 21,3' },
+        { rgb: [230, 172, 0], name: 'hoch', bereich: '21,3 – 38' },
+        { rgb: [217, 112, 16], name: 'sehr hoch', bereich: '38 – 50' },
+        { rgb: [173, 6, 14], name: 'extrem', bereich: '50 – 70' },
+        { rgb: [58, 0, 21], name: 'sehr extrem', bereich: 'über 70' }
+    ];
+    function fwiTag(F, datum) {
+        return new Promise(function (ok, fehler) {
+            var d = 0.2, url = F.wms + '?service=WMS&version=1.1.1&request=GetMap&layers=' + encodeURIComponent(F.layer) +
+                '&styles=&srs=EPSG:4326&bbox=' + [F.lon - d, F.lat - d, F.lon + d, F.lat + d].map(function (v) { return v.toFixed(3); }).join(',') +
+                '&width=9&height=9&format=image/png&transparent=true&time=' + datum;
+            var img = new Image();
+            img.crossOrigin = 'anonymous';
+            var timer = setTimeout(function () { img.src = ''; fehler(new Error('Zeitüberschreitung')); }, 20000);
+            img.onload = function () {
+                clearTimeout(timer);
+                try {
+                    var c = document.createElement('canvas'); c.width = 9; c.height = 9;
+                    var g = c.getContext('2d'); g.drawImage(img, 0, 0);
+                    var p = g.getImageData(4, 4, 1, 1).data;
+                    if (p[3] < 128) return ok(null);   // keine Daten für diesen Tag
+                    var beste = null, abst = 1e9;
+                    FWI_KLASSEN.forEach(function (k, i) {
+                        var a = Math.pow(k.rgb[0] - p[0], 2) + Math.pow(k.rgb[1] - p[1], 2) + Math.pow(k.rgb[2] - p[2], 2);
+                        if (a < abst) { abst = a; beste = i; }
+                    });
+                    ok(abst < 3000 ? beste : null);
+                } catch (e) { fehler(new Error('Bild nicht auswertbar')); }
+            };
+            img.onerror = function () { clearTimeout(timer); fehler(new Error('nicht erreichbar')); };
+            img.src = url;
+        });
+    }
+    function ladeFeuerwetter() {
+        var F = K.feuerwetter;
+        if (!F || !$('ep-lbFeuer')) return Promise.resolve();
+        status.feuer = null; zeichneStatus();
+        var tage = [];
+        for (var i = 0; i < (F.tage || 6); i++) { var d = new Date(); d.setDate(d.getDate() + i); tage.push(d); }
+        function iso(d) { return d.getFullYear() + '-' + zwei(d.getMonth() + 1) + '-' + zwei(d.getDate()); }
+        return Promise.all(tage.map(function (d) { return fwiTag(F, iso(d)).then(null, function (e) { return e; }); })).then(function (erg) {
+            var gueltig = erg.filter(function (x) { return typeof x === 'number'; }).length;
+            if (!gueltig) {
+                var f = erg.filter(function (x) { return x instanceof Error; })[0];
+                $('ep-lbFeuer').innerHTML = '';
+                status.feuer = 'fehler'; zeichneStatus();
+                $('ep-lbFeuerHinweis').innerHTML = hinweis('Der Feuerwetter-Index ist nicht abrufbar' + (f ? ' (' + f.message + ')' : '') + '.', F.webseite, 'EFFIS');
+                return;
+            }
+            var html = '<div class="card ep-lb-karte"><div class="ep-wn-region-kopf"><span>Feuerwetter-Index (FWI) für ' + esc(F.ort) + '</span></div>' +
+                '<div class="ep-lb-fwi-tage">' + tage.map(function (d, i) {
+                    var k = typeof erg[i] === 'number' ? FWI_KLASSEN[erg[i]] : null;
+                    var hell = k && erg[i] <= 2;
+                    return '<div class="ep-lb-fwi-tag"' + (k ? ' style="background:rgb(' + k.rgb.join(',') + ');color:' + (hell ? '#222' : '#fff') + '"' : '') + '>' +
+                        '<div class="ep-lb-fwi-datum">' + (i === 0 ? 'heute' : i === 1 ? 'morgen' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + zwei(d.getDate()) + '.') + '</div>' +
+                        '<div class="ep-lb-fwi-stufe">' + (k ? esc(k.name) : '–') + '</div>' +
+                        '<div class="ep-lb-fwi-wert">' + (k ? 'FWI ' + esc(k.bereich) : 'keine Vorhersage') + '</div></div>';
+                }).join('') + '</div>' +
+                '<div class="ep-wt-station">Gefahr, dass sich ein Feuer in der Vegetation entzündet und ausbreitet (Wetterbedingungen, nicht die Brände selbst). ' +
+                'Quelle: <a class="doc-link" href="' + esc(F.webseite) + '" target="_blank" rel="noopener">EFFIS / Copernicus</a>; amtlich für Deutschland: ' +
+                '<a class="doc-link" href="' + esc(F.dwd) + '" target="_blank" rel="noopener">Waldbrandgefahrenindex des DWD</a> (März bis Oktober).</div></div>';
+            $('ep-lbFeuer').innerHTML = html;
+            status.feuer = 'ok'; zeichneStatus();
+            $('ep-lbFeuerHinweis').innerHTML = '';
+        });
+    }
+
+    // -----------------------------------------------------------------
     // Start
     // -----------------------------------------------------------------
     function ladeAlles() {
         $('ep-lbStand').textContent = 'wird geladen …';
-        Promise.all([ladeAutobahn(), ladePegel(), ladeHwRlp(), ladeNina(), ladeOdl()]).then(function () {
+        Promise.all([ladeAutobahn(), ladePegel(), ladeVorhersage(), ladeHwRlp(), ladeFeuerwetter(), ladeNina(), ladeOdl()]).then(function () {
             var d = new Date();
             $('ep-lbStand').textContent = 'Stand ' + zwei(d.getHours()) + ':' + zwei(d.getMinutes()) + ' Uhr';
         });

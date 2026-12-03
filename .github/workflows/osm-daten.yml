@@ -1,0 +1,28 @@
+# Tägliche Kopie der OpenStreetMap-Objekte für die Einsatzkarte (Daten_OSM.js)
+name: OSM-Daten aktualisieren
+
+on:
+  schedule:
+    - cron: '17 3 * * *'     # täglich ca. 04:17 Uhr (MEZ)
+  workflow_dispatch:          # zusätzlich per Knopf unter "Actions" startbar
+
+permissions:
+  contents: write
+
+jobs:
+  osm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: OpenStreetMap-Objekte holen
+        run: python werkzeuge/osm/hole_osm.py
+      - name: Änderungen speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Daten_OSM.js 2>/dev/null || true
+          if git diff --cached --quiet; then echo "keine Änderungen"; else git commit -m "OSM-Daten aktualisiert" && git push; fi

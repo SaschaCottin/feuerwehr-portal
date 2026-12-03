@@ -13,6 +13,10 @@
 
   <link rel="stylesheet" href="leaflet.css">
   <link rel="stylesheet" href="style-sp.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#b71c1c">
+  <link rel="icon" href="fw-wappen.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <style>
     html, body { margin: 0; padding: 0; background: #f7f4f3; }
   </style>
@@ -46,6 +50,8 @@
     document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
   }
   </script>
+  <!-- Tägliche Kopie der OpenStreetMap-Objekte (fehlt sie, fragt die Karte live ab) -->
+  <script src="Daten_OSM.js"></script>
   <script src="ep-karte.js"></script>
 </head>
 <body>
@@ -88,8 +94,8 @@
           <a class="ep-bhf-knopf" href="lagebild.html">Lagebild</a>
         </div>
         <p>Niederschlagsradar, Blitze und Unwetterwarnungen des DWD sowie die Hydranten der Vereinigten Wasserwerke Mittelrhein
-          (Energienetze Mittelrhein, ab Zoomstufe 14) sowie Feuerwachen, Krankenhäuser mit Notaufnahme und Löschwasserentnahmestellen
-          aus OpenStreetMap. Ebenen rechts oben ein- und ausschalten; Hydranten aus OpenStreetMap sind zusätzlich zuschaltbar.
+          (Energienetze Mittelrhein, ab Zoomstufe 14) sowie Feuerwachen, Krankenhäuser mit Notaufnahme, Löschwasserentnahmestellen
+          und Rettungspunkte im Wald aus OpenStreetMap (täglich aktualisierte Kopie) sowie den Feuerwetter-Index (EFFIS). Ebenen rechts oben ein- und ausschalten; Hydranten aus OpenStreetMap sind zusätzlich zuschaltbar.
           Ein Symbol anklicken für Details. <b>Angaben ohne Gewähr &ndash; vor Ort prüfen.</b></p>
         <div class="ep-lb-statusleiste" id="ep-ktStatus" aria-live="polite"></div>
       </section>

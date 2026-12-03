@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal - Einsatzhilfen</title>
+  <!--
+    Feuerwehr-Portal – EINSATZHILFEN (Doppelklick-Fassung, SharePoint und GitHub Pages)
+    Gefahrstoff-Schnellsuche (Daten_Gefahrstoffe.js, funktioniert ohne Internet) und Rechner für
+    Schlauchleitung, Atemschutz und Löschwasser. Konfiguration oben in ep-hilfen.js.
+    Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-hilfen.js, Daten_Gefahrstoffe.js, style-sp.css
+  -->
+
+  <link rel="stylesheet" href="style-sp.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#b71c1c">
+  <link rel="icon" href="fw-wappen.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js oder ep-hilfen.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js"></script>
+  <script src="ep-menue.js"></script>
+  <!-- Einsatzhilfen: Daten und Seite -->
+  <script src="Daten_Gefahrstoffe.js"></script>
+  <script src="ep-hilfen.js"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <img class="fw-wappen" src="fw-wappen.svg" alt="Feuerwehr – Retten, Löschen, Bergen, Schützen – zur Startseite">
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle">Einsatzportal<span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper ep-breit">
+    <main class="db-main ep-wn ep-lb ep-hf">
+
+      <section class="ep-bhf-suche-gross">
+        <div class="ep-tf-zeile">
+          <h2>Gefahrstoff-Schnellsuche</h2>
+          <span class="ep-bhf-stand" id="ep-hfStand"></span>
+        </div>
+        <p>UN-Nummer (untere Zahl der Warntafel) oder Stoffname eingeben. Gezeigt werden Warntafel, Bedeutung der Gefahrnummer
+          (obere Zahl) und Gefahrgutklasse. Funktioniert auch ohne Internet. <b>Erstmaßnahmen nach FwDV 500 / GAMS – Angaben ohne Gewähr.</b></p>
+        <input id="ep-hfSuche" class="ep-hf-suche" type="search" placeholder="z. B. 1203, Chlor, Ammoniak …" autocomplete="off" autofocus>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <div id="ep-hfTreffer"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Rechner</h2>
+        <div class="ep-hf-rechner">
+
+          <div class="card ep-lb-karte">
+            <div class="ep-wn-region-kopf"><span>Schlauchleitung &amp; Pumpendruck</span></div>
+            <div class="ep-hf-felder">
+              <label class="ep-hf-feld"><span>Schlauch</span><select id="ep-hfSTyp"></select><em></em></label>
+              <label class="ep-hf-feld"><span>Leitungslänge</span><input id="ep-hfSLaenge" type="number" inputmode="decimal" step="5" value="200"><em>m</em></label>
+              <label class="ep-hf-feld"><span>Durchfluss</span><input id="ep-hfSQ" type="number" inputmode="decimal" step="50" value="800"><em>l/min</em></label>
+              <label class="ep-hf-feld"><span>Höhenunterschied</span><input id="ep-hfSHoehe" type="number" inputmode="decimal" step="1" value="0"><em>m (+ bergauf)</em></label>
+              <label class="ep-hf-feld"><span>Druck am Verteiler/Strahlrohr</span><input id="ep-hfSDruck" type="number" inputmode="decimal" step="0.5" value="5"><em>bar</em></label>
+            </div>
+            <div class="ep-hf-ergebnis" id="ep-hfSErg"></div>
+            <div class="ep-wt-station">Näherung: B-Schlauch ≈ 1 bar je 100 m bei 800 l/min, quadratisch mit dem Durchfluss.</div>
+          </div>
+
+          <div class="card ep-lb-karte">
+            <div class="ep-wn-region-kopf"><span>Atemschutz: Einsatzzeit &amp; Rückzug</span></div>
+            <div class="ep-hf-felder">
+              <label class="ep-hf-feld"><span>Flaschenvolumen</span><input id="ep-hfAVol" type="number" inputmode="decimal" step="0.1" value="6.8"><em>l</em></label>
+              <label class="ep-hf-feld"><span>Fülldruck</span><input id="ep-hfADruck" type="number" inputmode="decimal" step="10" value="300"><em>bar</em></label>
+              <label class="ep-hf-feld"><span>Reserve (Restdruck)</span><input id="ep-hfARest" type="number" inputmode="decimal" step="5" value="50"><em>bar</em></label>
+              <label class="ep-hf-feld"><span>Luftverbrauch</span><input id="ep-hfAVerbr" type="number" inputmode="decimal" step="5" value="50"><em>l/min</em></label>
+              <label class="ep-hf-feld"><span>Druck bei Beginn</span><input id="ep-hfAStart" type="number" inputmode="decimal" step="5" value="300"><em>bar</em></label>
+              <label class="ep-hf-feld"><span>Druck am Einsatzziel</span><input id="ep-hfAZiel" type="number" inputmode="decimal" step="5" value="0"><em>bar (0 = leer)</em></label>
+            </div>
+            <div class="ep-hf-ergebnis" id="ep-hfAErg"></div>
+            <div class="ep-wt-station">Rückzug spätestens, wenn der doppelte Druckverbrauch des Hinwegs erreicht ist (FwDV 7).</div>
+          </div>
+
+          <div class="card ep-lb-karte">
+            <div class="ep-wn-region-kopf"><span>Löschwasser &amp; Pendelverkehr</span></div>
+            <div class="ep-hf-felder">
+              <label class="ep-hf-feld"><span>Wasservorrat</span><input id="ep-hfWVorrat" type="number" inputmode="decimal" step="1" value="96"><em>m³</em></label>
+              <label class="ep-hf-feld"><span>Entnahme</span><input id="ep-hfWQ" type="number" inputmode="decimal" step="50" value="800"><em>l/min</em></label>
+              <label class="ep-hf-feld"><span>Tank je Fahrzeug</span><input id="ep-hfWTank" type="number" inputmode="decimal" step="500" value="8000"><em>l</em></label>
+              <label class="ep-hf-feld"><span>Fahrzeit einfach</span><input id="ep-hfWFahrt" type="number" inputmode="decimal" step="1" value="8"><em>min</em></label>
+              <label class="ep-hf-feld"><span>Füllen</span><input id="ep-hfWFuell" type="number" inputmode="decimal" step="1" value="5"><em>min</em></label>
+              <label class="ep-hf-feld"><span>Entleeren</span><input id="ep-hfWLeer" type="number" inputmode="decimal" step="1" value="5"><em>min</em></label>
+              <label class="ep-hf-feld"><span>Fahrzeuge</span><input id="ep-hfWAnzahl" type="number" inputmode="decimal" step="1" value="2"><em></em></label>
+            </div>
+            <div class="ep-hf-ergebnis" id="ep-hfWErg"></div>
+          </div>
+
+          <div class="card ep-lb-karte">
+            <div class="ep-wn-region-kopf"><span>Absperrung bei Gefahrstoffen (Anhalt)</span></div>
+            <div class="ep-hf-ergebnis">
+              <div>Gefahrenbereich ohne Messwerte: <b>mindestens 50 m</b> Radius</div>
+              <div>Absperrbereich: <b>mindestens 100 m</b> Radius</div>
+              <div>Gase / Rauch: Abstand nach Windrichtung vergrößern, Anfahrt <b>mit dem Wind im Rücken</b></div>
+              <div>Brennender Druckbehälter (BLEVE-Gefahr): <b>deutlich größer</b>, ggf. mehrere hundert Meter</div>
+              <div>Explosivstoffe (Klasse 1): nach Menge, oft <b>über 300 m</b></div>
+            </div>
+            <div class="ep-wt-station">Anhaltswerte – maßgeblich sind FwDV 500, Messungen und Fachberater.</div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Gefahrstoffe: Wikipedia „Liste der UN-Nummern“ (CC BY-SA 4.0). Alle Angaben ohne Gewähr – maßgeblich sind ADR/RID, Feuerwehr-Dienstvorschriften und örtliche Vorgaben.
+  </footer>
+
+</div>
+
+</body>
+</html>

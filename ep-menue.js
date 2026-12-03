@@ -40,6 +40,8 @@ var EP_MENUE = {
         { text: 'Lagebild', url: 'lagebild.html' },
         // Einsatzkarte: Radar, Blitze, Warnungen, Hydranten, Feuerwachen (ep-karte.js)
         { text: 'Karte', url: 'karte.html' },
+        // Gefahrstoff-Schnellsuche und Rechner (ep-hilfen.js)
+        { text: 'Einsatzhilfen', url: 'hilfen.html' },
         // Nachrichten der tagesschau: Region und bundesweit (Tagesschau-API, ep-nachrichten.js)
         { text: 'Nachrichten', url: 'nachrichten.html' },
         // Bahnhöfe, Tafeln, Strecken, Zugkarte und Zugverbindungen liegen unter "Bahn" (bahn.html)
@@ -182,4 +184,14 @@ window.epTitel = function (zusatz) {
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', epKopf);
     else epKopf();
+})();
+
+// Offline-Kopie / App-Installation (nur über https, z. B. GitHub Pages; nicht per Doppelklick oder auf SharePoint)
+(function () {
+    if (!('serviceWorker' in navigator) || location.protocol !== 'https:' || !/\.github\.io$/i.test(location.hostname)) return;
+    window.addEventListener('load', function () {
+        var s = document.querySelector('script[src$="ep-menue.js"]');
+        var basis = s ? s.src.replace(/[^\/]*$/, '') : './';
+        navigator.serviceWorker.register(basis + 'sw.js').catch(function () {});
+    });
 })();

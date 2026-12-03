@@ -14,6 +14,10 @@
   -->
 
   <link rel="stylesheet" href="style-sp.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#b71c1c">
+  <link rel="icon" href="fw-wappen.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <style>
     html, body { margin: 0; padding: 0; background: #f7f4f3; }
   </style>
@@ -41,6 +45,8 @@
   <script src="ep-menue.js"></script>
   <!-- Wetter: Seite (ep-wetter.js) -->
   <script src="ep-wetter.js"></script>
+  <!-- Sonne, Dämmerung und Mond (wird im Browser berechnet) -->
+  <script src="ep-sonne.js"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -91,6 +97,11 @@
         <div id="ep-wtWarnHinweis"></div>
         <div id="ep-wtVhHinweis"></div>
         <div class="ep-wt-orte" id="ep-wtOrte"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Sonne, Dämmerung und Mond <span class="ep-wn-meta" id="ep-snOrt"></span></h2>
+        <div class="ep-sn-raster" id="ep-snInhalt"></div>
       </section>
 
     </main>

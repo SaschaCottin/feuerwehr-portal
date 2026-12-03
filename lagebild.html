@@ -15,6 +15,10 @@
   -->
 
   <link rel="stylesheet" href="style-sp.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#b71c1c">
+  <link rel="icon" href="fw-wappen.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <style>
     html, body { margin: 0; padding: 0; background: #f7f4f3; }
   </style>
@@ -82,7 +86,7 @@
           <a class="ep-bhf-knopf" href="warnungen.html">Warnlage</a>
         </div>
         <p>Meldungen, Sperrungen und Baustellen auf den Autobahnen im Umkreis, Wasserstände an Rhein, Mosel und Lahn,
-          Hochwasserlage und Landespegel in Rheinland-Pfalz (Ahr, Wied, Nette), Strahlungsmesswerte
+          Wasserstandsvorhersage für den Rhein, Hochwasserlage und Landespegel in Rheinland-Pfalz (Ahr, Wied, Nette), Feuerwetter, Strahlungsmesswerte
           sowie die Zahl aktueller Warnungen des Bevölkerungsschutzes &ndash; live aus offenen Schnittstellen.
           Die Seite lädt sich alle 5 Minuten neu. Eine Meldung anklicken für den Volltext.</p>
         <div class="ep-lb-statusleiste" id="ep-lbStatus" aria-live="polite"></div>
@@ -107,9 +111,21 @@
       </section>
 
       <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Wasserstandsvorhersage Rhein</h2>
+        <div id="ep-lbVorhersageHinweis"></div>
+        <div class="ep-lb-vorhersage" id="ep-lbVorhersage"><div class="ep-wn-leer">Wird geladen …</div></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
         <h2 class="section-title">Hochwasser Rheinland-Pfalz</h2>
         <div id="ep-lbHwRlpHinweis"></div>
         <div id="ep-lbHwRlp"><div class="ep-wn-leer">Wird geladen …</div></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Feuerwetter (Wald- und Vegetationsbrand)</h2>
+        <div id="ep-lbFeuerHinweis"></div>
+        <div id="ep-lbFeuer"><div class="ep-wn-leer">Wird geladen …</div></div>
       </section>
 
       <section class="ep-wn-abschnitt">
@@ -122,7 +138,7 @@
   </div>
 
   <footer class="db-footer">
-    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Daten: Autobahn GmbH des Bundes, Wasserstraßen- und Schifffahrtsverwaltung des Bundes (PEGELONLINE), Landesamt für Umwelt Rheinland-Pfalz (Hochwassermeldedienst), Bundesamt für Strahlenschutz (ODL), BBK (NINA), ohne Gewähr.
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Daten: Autobahn GmbH des Bundes, Wasserstraßen- und Schifffahrtsverwaltung des Bundes (PEGELONLINE), Landesamt für Umwelt Rheinland-Pfalz (Hochwassermeldedienst), Bundesamt für Strahlenschutz (ODL), BBK (NINA), Feuerwetter: EFFIS / Copernicus, ohne Gewähr.
   </footer>
 
 </div>
