@@ -70,6 +70,14 @@ var EP_SP_LISTEN = {
             'onerror="console.warn(\'Einsatzportal - Datei fehlt: \' + this.src)"><\/script>');
     }
 
+    // Lokale Zusatzeinstellungen (ep-lokal.js: Dienststellen, Menüreihenfolge, Kartenspalte).
+    // Die Datei liegt nur im eigenen Ordner bzw. auf SharePoint und wird nicht veröffentlicht.
+    (function () {
+        if (/\.github\.io$/i.test(location.hostname)) return;
+        var s = document.currentScript, basis = (s && s.src) ? s.src.replace(/[?#].*$/, '').replace(/[^\/]*$/, '') : '';
+        document.write('<script src="' + basis + 'ep-lokal.js" onerror="void 0"><\/script>');
+    })();
+
     if ((location.protocol === 'file:' || /\.github\.io$/i.test(location.hostname))) {
         ladeDatenbankJs();
         return;
@@ -214,7 +222,7 @@ var EP_SP_LISTEN = {
 
         var daten = [], neueste = '';
         passend.forEach(function (l) {
-            // Dienststelle aus dem Listennamen, z. B. "Portaldaten BPOLI TR" -> "BPOLI TR", "Daten_KO" -> "KO"
+            // Dienststelle aus dem Listennamen, z. B. "Portaldaten Wache Nord" -> "Wache Nord", "Daten_KO" -> "KO"
             var dienststelle = l.Title.substring(q.praefix.length).replace(/^[\s\-_–:]+/, '').trim();
             var listeApi = api + "/lists(guid'" + l.Id + "')";
 

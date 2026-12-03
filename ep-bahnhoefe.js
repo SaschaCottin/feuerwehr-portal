@@ -47,7 +47,7 @@ var EP_BAHNHOF = {
     // Fahrplanschnittstelle der DB (IRIS). Leer = keine Live-Tafeln, nur die Links.
     iris: 'https://iris.noncd.db.de/iris-tts/timetable',
 
-    // Karte, wenn in der Spalte "bpolmaps" kein Link steht: Link aus lat/lon bilden.
+    // Karte, wenn in der Spalte "karte" kein Link steht: Link aus lat/lon bilden.
     // Platzhalter {lat}, {lon}, {zoom}. Leer = ohne Link keine Karte. Beispiel:
     // 'https://mapproxy.xxxxxx.de/#map={zoom}/{lat}/{lon}&layers=TopPlusOpen%20(BKG)&overlays=10000000000000000000000000000'
     karteVorlage: '',
@@ -70,7 +70,7 @@ var EP_BAHNHOF = {
         ort:        ['ort', 'stadt'],
         lat:        ['lat', 'breite', 'latitude'],
         lon:        ['lon', 'lng', 'laenge', 'länge', 'longitude'],
-        bpolmaps:   ['bpolmaps', 'karte'],
+        kartenlink: ['karte', 'kartenlink'].concat((window.EP_LOKAL && window.EP_LOKAL.kartenSpalten) || []),
         ankunft:    ['ankunft'],
         abfahrt:    ['abfahrt']
     },
@@ -80,7 +80,7 @@ var EP_BAHNHOF = {
     geometrie: 'Daten_Streckengeometrie.js',
     // Hintergrundkarte der Streckenkarte (Leaflet): Liste von Kartendiensten, der erste, der lädt, wird genommen.
     // typ 'xyz' (Kachel-URL mit {z}/{x}/{y}) oder 'wms' (url + layers).
-    // Voreinstellung: TopPlusOpen des BKG (dieselbe Karte wie in bpolmaps), ersatzweise OpenStreetMap.
+    // Voreinstellung: TopPlusOpen des BKG (amtliche Karte des Bundes), ersatzweise OpenStreetMap.
     // Eigener MapProxy z. B.: { typ: 'wms', url: 'https://mapproxy.xxxxxx.de/service', layers: '…', attribution: 'BKG' }
     kacheln: [
         { typ: 'xyz', url: 'https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/web/default/WEBMERCATOR/{z}/{y}/{x}.png',
@@ -560,7 +560,7 @@ var EP_BAHNHOF = {
                 strecken.filter(function (x) { return norm(x.name) === n; })[0];
         if (!z) return null;
         return { name: z.name, rl100: z.rl100, eva: '', bundesland: z.bundesland, strasse: '', plz: '',
-                 ort: '', kreis: z.kreis, lat: z.lat, lon: z.lon, bpolmaps: '', ankunft: '', abfahrt: '', art: z.art, ausStrecken: true };
+                 ort: '', kreis: z.kreis, lat: z.lat, lon: z.lon, kartenlink: '', ankunft: '', abfahrt: '', art: z.art, ausStrecken: true };
     }
 
     function streckenVon(b) {
@@ -947,9 +947,9 @@ var EP_BAHNHOF = {
     }
 
     // --- Ein Bahnhof ----------------------------------------------------
-    // Kartenlink: Spalte "bpolmaps", sonst aus lat/lon und karteVorlage
+    // Kartenlink: Spalte "karte", sonst aus lat/lon und karteVorlage
     function kartenLink(b) {
-        if (istLink(b.bpolmaps)) return b.bpolmaps.trim();
+        if (istLink(b.kartenlink)) return b.kartenlink.trim();
         var lat = String(b.lat).replace(',', '.'), lon = String(b.lon).replace(',', '.');
         if (!K.karteVorlage || !isFinite(parseFloat(lat)) || !isFinite(parseFloat(lon))) return '';
         return K.karteVorlage.replace(/\{lat\}/g, parseFloat(lat)).replace(/\{lon\}/g, parseFloat(lon))
@@ -1003,13 +1003,13 @@ var EP_BAHNHOF = {
             '</div>' +
 
             '<section class="card ep-karte-karte">' +
-              '<div class="card-header ep-ohne-klick ep-karte-kopf"><span>Karte (bpolmaps)</span>' +
+              '<div class="card-header ep-ohne-klick ep-karte-kopf"><span>Karte</span>' +
                 (karte ? '<a href="' + esc(karte) + '" target="_blank" rel="noopener">In neuem Fenster öffnen &#8599;</a>' : '') +
               '</div>' +
               (karte
                 ? '<iframe class="ep-karte" src="' + esc(karte) + '" title="Karte ' + esc(b.name) + '" loading="lazy"></iframe>' +
-                  '<div class="ep-karte-hinweis">Bleibt die Karte leer, lässt bpolmaps die Einbettung nicht zu – dann bitte „In neuem Fenster öffnen“.</div>'
-                : '<div class="empty-message">Für diesen Bahnhof ist kein bpolmaps-Link' + (K.karteVorlage ? ' und keine Koordinaten (lat/lon)' : '') + ' hinterlegt.</div>') +
+                  '<div class="ep-karte-hinweis">Bleibt die Karte leer, lässt der Kartendienst die Einbettung nicht zu – dann bitte „In neuem Fenster öffnen“.</div>'
+                : '<div class="empty-message">Für diesen Bahnhof ist kein Kartenlink' + (K.karteVorlage ? ' und keine Koordinaten (lat/lon)' : '') + ' hinterlegt.</div>') +
             '</section>' +
 
             (K.strecken && (K.strecken.liste || K.strecken.datei)

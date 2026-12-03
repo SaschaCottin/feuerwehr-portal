@@ -1,7 +1,7 @@
 /* ============================================================
    Feuerwehr-Portal – Farben und Ergänzungen
    Wird NACH ../style-sp.css geladen und überschreibt nur die
-   Farbvariablen (BPOL-Blau -> Feuerwehrrot) sowie einige Akzente.
+   Farbvariablen (Blau -> Feuerwehrrot) sowie einige Akzente.
    ============================================================ */
 #ep-root {
   --brand-color: #b71c1c;        /* Feuerwehrrot (RAL 3000-nah) */

@@ -19,7 +19,7 @@
 
   -->
 
-  <link rel="stylesheet" href="style-sp.css?v=20261203d">
+  <link rel="stylesheet" href="style-sp.css?v=20261203e">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#b71c1c">
   <link rel="icon" href="fw-logo.png" type="image/png">
@@ -72,8 +72,8 @@
        (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
        die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
        (navData, renderNav) und muss direkt danach stehen. -->
-  <script src="ep-sp-listen.js?v=20261203d"></script>
-  <script src="ep-menue.js?v=20261203d"></script>
+  <script src="ep-sp-listen.js?v=20261203e"></script>
+  <script src="ep-menue.js?v=20261203e"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -145,19 +145,10 @@
     };
 
     // Ausgeschriebene Namen unter dem Kacheltitel
-    var LANGNAMEN = {
-        'BPOLD KO':   'Bundespolizeidirektion Koblenz',
-        'BPOLI TR':   'Bundespolizeiinspektion Trier',
-        'BPOLI KL':   'Bundespolizeiinspektion Kaiserslautern',
-        'BPOLI KS':   'Bundespolizeiinspektion Kassel',
-        'BPOLI SB':   'Bundespolizeiinspektion Saarbrücken',
-        'BPOLI F':    'Bundespolizeiinspektion Frankfurt am Main',
-        'BPOLI KB F': 'Bundespolizeiinspektion Kriminalitätsbekämpfung Frankfurt am Main',
-        'BPOLI DBBK': 'Bundespolizeiinspektion Deutsche Bundesbank',
-        'LEZ':        'Lage- und Einsatzzentrale',
+    var LANGNAMEN = Object.assign({
         'Grundsatz':  'Grundsatz',
         'Technik':    'Technik'
-    };
+    }, (window.EP_LOKAL && window.EP_LOKAL.langnamen) || {});   // weitere in ep-lokal.js (wird nicht veröffentlicht)
 
     // Kürzel im Quadrat links; ohne Angabe: Dienststellenkürzel bzw. die ersten Buchstaben
     var KUERZEL = {
@@ -202,9 +193,9 @@
     }
     function ohneHtml(s) { return String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim(); }
     function decodeSafe(s) { try { return decodeURIComponent(s); } catch (x) { return s; } }
-    function kurzform(w) { return String(w || '').trim().replace(/^(BPOLI|BPOLD)\s*/i, '').replace(/\s+/g, ''); }
+    function kurzform(w) { return epKurzform(w); }
 
-    // Link wie im Portal: portal.html?d=BPOLI%20TR -> portal.html?d=TR
+    // Link wie im Portal: portal.html?d=<Langform> -> portal.html?d=<Kurzform>
     function zielUrl(url) {
         var m = String(url || '').match(/^portal\.html\?d=(.*)$/i);
         if (m) return EP_PORTALSEITE + '?d=' + encodeURIComponent(kurzform(decodeSafe(m[1])));
@@ -221,7 +212,7 @@
 
     function kuerzelVon(wert, text) {
         if (KUERZEL[wert]) return KUERZEL[wert];
-        if (/^(BPOLI|BPOLD)\s/i.test(wert)) return kurzform(wert).toUpperCase();
+        if (epHatPraefix(wert)) return kurzform(wert).toUpperCase();
         var t = ohneHtml(text || wert);
         return (t.length <= 4 ? t : t.substring(0, 2)).toUpperCase();
     }

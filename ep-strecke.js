@@ -321,8 +321,8 @@
         return { vor: vor, nach: nach };
     }
 
-    function bpolmapsLink(lat, lon) {
-        return B.kartenLink({ bpolmaps: '', lat: String(lat), lon: String(lon) });
+    function kartenLinkVon(lat, lon) {
+        return B.kartenLink({ kartenlink: '', lat: String(lat), lon: String(lon) });
     }
 
     // --- Karte ---------------------------------------------------------
@@ -419,7 +419,7 @@
         L.circleMarker([lat, lon], { radius: 7, color: '#111827', weight: 2, fillColor: '#3b82f6', fillOpacity: 1 })
             .addTo(ebenePunkt).bindTooltip('Eingabe: ' + lat.toFixed(6) + ', ' + lon.toFixed(6));
         var html = '<div class="ep-str-ergebnis-kopf">Koordinate <span class="ep-mono">' + lat.toFixed(6) + ', ' + lon.toFixed(6) + '</span>' +
-            (bpolmapsLink(lat, lon) ? ' · <a href="' + esc(bpolmapsLink(lat, lon)) + '" target="_blank" rel="noopener">in bpolmaps</a>' : '') + '</div>';
+            (kartenLinkVon(lat, lon) ? ' · <a href="' + esc(kartenLinkVon(lat, lon)) + '" target="_blank" rel="noopener">Karte</a>' : '') + '</div>';
         if (!erg.length) {
             html += '<div class="empty-message">Keine Strecke im Umkreis von ' + (K.suchradius || 1000) + ' m.</div>';
             if (!ausKlick) karte.setView([lat, lon], 14);
@@ -460,9 +460,9 @@
         } else {
             html += '<ol class="ep-str-treffer">';
             treffer.forEach(function (t, i) {
-                var nb = nachbarn(nr, m), link = bpolmapsLink(t.lat, t.lon);
+                var nb = nachbarn(nr, m), link = kartenLinkVon(t.lat, t.lon);
                 html += '<li' + (i === 0 ? ' class="ep-str-best"' : '') + '><div><strong class="ep-mono">' + t.lat.toFixed(6) + ', ' + t.lon.toFixed(6) + '</strong>' +
-                    (link ? ' · <a href="' + esc(link) + '" target="_blank" rel="noopener">in bpolmaps</a>' : '') + '</div>' +
+                    (link ? ' · <a href="' + esc(link) + '" target="_blank" rel="noopener">Karte</a>' : '') + '</div>' +
                     '<div class="ep-via">' + (nb.vor && nb.nach && nb.vor !== nb.nach ? 'zwischen ' + esc(nb.vor.z.name) + ' und ' + esc(nb.nach.z.name) : esc(netz[nr].name)) + '</div></li>';
                 L.circleMarker([t.lat, t.lon], { radius: 8, color: '#b91c1c', weight: 2, fillColor: '#fde68a', fillOpacity: 1 })
                     .addTo(ebenePunkt).bindTooltip('Strecke ' + esc(nr) + ', km ' + esc(kmText(m)), { permanent: true, direction: 'right' });

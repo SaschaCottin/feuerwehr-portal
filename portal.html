@@ -18,7 +18,7 @@
     Inhalt und Funktionen entsprechen einsatzportal-sp.html (SharePoint).
   -->
 
-  <link rel="stylesheet" href="style-sp.css?v=20261203d">
+  <link rel="stylesheet" href="style-sp.css?v=20261203e">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#b71c1c">
   <link rel="icon" href="fw-logo.png" type="image/png">
@@ -71,9 +71,9 @@
        (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
        die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
        (navData, renderNav) und muss direkt danach stehen. -->
-  <script src="ep-sp-listen.js?v=20261203d"></script>
-  <script src="ep-menue.js?v=20261203d"></script>
-  <script src="ep-seitenleiste.js?v=20261203d"></script>
+  <script src="ep-sp-listen.js?v=20261203e"></script>
+  <script src="ep-menue.js?v=20261203e"></script>
+  <script src="ep-seitenleiste.js?v=20261203e"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -170,25 +170,8 @@
         "Formulare"
     ];
 
-    // Mapping Dienststellen (Kurzform ist maßgeblich, Langform zur Sicherheit)
-    const dienststellenMap = {
-        "TR":         { name: "BPOLI TR",   h1: "Bundespolizeiinspektion Trier" },
-        "BPOLI TR":   { name: "BPOLI TR",   h1: "Bundespolizeiinspektion Trier" },
-        "KO":         { name: "BPOLI KO",   h1: "Bundespolizeidirektion Koblenz" },
-        "BPOLD KO":   { name: "BPOLD KO",   h1: "Bundespolizeidirektion Koblenz" },
-        "KL":         { name: "BPOLI KL",   h1: "Bundespolizeiinspektion Kaiserslautern" },
-        "BPOLI KL":   { name: "BPOLI KL",   h1: "Bundespolizeiinspektion Kaiserslautern" },
-        "KS":         { name: "BPOLI KS",   h1: "Bundespolizeiinspektion Kassel" },
-        "BPOLI KS":   { name: "BPOLI KS",   h1: "Bundespolizeiinspektion Kassel" },
-        "SB":         { name: "BPOLI SB",   h1: "Bundespolizeiinspektion Saarbrücken" },
-        "BPOLI SB":   { name: "BPOLI SB",   h1: "Bundespolizeiinspektion Saarbrücken" },
-        "F":          { name: "BPOLI F",    h1: "Bundespolizeiinspektion Frankfurt am Main" },
-        "BPOLI F":    { name: "BPOLI F",    h1: "Bundespolizeiinspektion Frankfurt am Main" },
-        "KBF":        { name: "BPOLI KB F", h1: "Bundespolizeiinspektion Kriminalitätsbekämpfung Frankfurt am Main" },
-        "BPOLI KB F": { name: "BPOLI KB F", h1: "Bundespolizeiinspektion Kriminalitätsbekämpfung Frankfurt am Main" },
-        "DBBK":       { name: "BPOLI DBBK", h1: "Bundespolizeiinspektion Deutsche Bundesbank" },
-        "BPOLI DBBK": { name: "BPOLI DBBK", h1: "Bundespolizeiinspektion Deutsche Bundesbank" }
-    };
+    // Mapping Dienststellen -> Name und Überschrift; steht in der lokalen Datei ep-lokal.js (wird nicht veröffentlicht)
+    const dienststellenMap = (window.EP_LOKAL && window.EP_LOKAL.dienststellen) || {};
 
     // Zustand
     let activeTopic = null;
@@ -221,7 +204,7 @@
     }
 
     // Hauptmenü-Links aus navData auf die SharePoint-Seite umbiegen
-    // (portal.html?d=BPOLI KL  ->  aktuelle Seite?d=KL) und aktiven Eintrag markieren
+    // (portal.html?d=<Langform>  ->  aktuelle Seite?d=<Kurzform>) und aktiven Eintrag markieren
     function passeNavAn(aktiverKey) {
         const nav = $('ep-mainNav');
         if (!nav) return;
@@ -233,7 +216,7 @@
             if (m) {
                 let wert = m[1];
                 try { wert = decodeURIComponent(wert); } catch (e) {}
-                const kurz = wert.trim().replace(/^(BPOLI|BPOLD)\s*/i, "").replace(/\s+/g, "");
+                const kurz = epKurzform(wert);
                 const key = kurz.toUpperCase();
                 a.setAttribute('href', EP_PORTALSEITE + '?d=' + encodeURIComponent(kurz));
                 if (aktiverKey && key === aktiverKey) {
@@ -303,7 +286,7 @@
         const urlParams = new URLSearchParams(window.location.search);
         const rawParam = urlParams.get('d');
         const paramKey = rawParam
-            ? rawParam.trim().toUpperCase().replace(/^(BPOLI|BPOLD)\s*/, "").replace(/\s+/g, "")
+            ? epKurzform(rawParam).toUpperCase()
             : null;
 
         const info = paramKey ? dienststellenMap[paramKey] : null;
@@ -331,7 +314,7 @@
                 const m = (n.url || '').match(/\?d=(.*)$/);
                 if (!m) return false;
                 let w = m[1]; try { w = decodeURIComponent(w); } catch (e) {}
-                return w.trim().toUpperCase().replace(/^(BPOLI|BPOLD)\s*/, "").replace(/\s+/g, "") === paramKey;
+                return epKurzform(w).toUpperCase() === paramKey;
             })[0];
             const bereich = navEintrag ? navEintrag.text.replace(/<[^>]*>/g, '').trim() : rawParam;
             document.title = window.epTitel ? epTitel(bereich) : "Feuerwehr-Portal - " + bereich;
@@ -385,11 +368,11 @@
                 const haupt = (item.hauptmenue || "").toLowerCase().trim();
                 if (!targetKurz) return (haupt === "alle" || haupt === "" || haupt === "alle/allgemein");
                 if (targetKurz === "alle") return true;
-                // Hauptmenü kann mehrere Einträge enthalten ("BPOLI TR, BPOLI KL");
-                // verglichen wird je Eintrag, damit z. B. "F" nicht "BPOLI KB F" trifft
+                // Hauptmenü kann mehrere Einträge enthalten (durch Komma getrennt);
+                // verglichen wird je Eintrag, damit eine kurze Kennung keine längere mittrifft
                 if (haupt === "alle" || haupt === "") return true;
                 return haupt.split(/\s*[,;|\/]\s*/).some(t => {
-                    const tk = t.replace(/^(bpoli|bpold)\s*/, "").replace(/\s+/g, "");
+                    const tk = epKurzform(t).toLowerCase();
                     return t === targetKurz || t === "alle" || (pureCode && tk === pureCode);
                 });
             });

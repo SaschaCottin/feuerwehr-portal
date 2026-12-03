@@ -27,6 +27,18 @@ var EP_PORTAL = {
     untertitel: 'Freiwillige Feuerwehr Koblenz – Einheit 39 Güls'
 };
 
+// Kurzform eines Menüwerts: Leerzeichen entfernen und ein Vorsatz aus EP_LOKAL.praefix
+// (lokale Datei ep-lokal.js) abschneiden. Ohne lokale Datei bleibt der Wert sonst unverändert.
+window.epHatPraefix = function (w) {
+    var p = window.EP_LOKAL && window.EP_LOKAL.praefix;
+    return !!p && new RegExp('^(' + p + ')\\s', 'i').test(String(w || '').trim());
+};
+window.epKurzform = function (w) {
+    var p = window.EP_LOKAL && window.EP_LOKAL.praefix, s = String(w || '').trim();
+    if (p) s = s.replace(new RegExp('^(' + p + ')\\s*', 'i'), '');
+    return s.replace(/\s+/g, '');
+};
+
 var EP_MENUE = {
     // Menüpunkte vor bzw. nach den automatisch erzeugten Einträgen
     anfang: [
@@ -58,7 +70,7 @@ var EP_MENUE = {
         { text: 'Globale Suche', url: 'suche.html' }
     ],
 
-    // true = je Wert der Spalte "hauptmenue" (BPOLD KO, BPOLI TR, LEZ ...) einen eigenen
+    // true = je Wert der Spalte "hauptmenue" (Dienststelle, Bereich ...) einen eigenen
     // Menüpunkt bzw. eine Startseiten-Kachel bilden. false = ausblenden (Feuerwehr-Fassung);
     // die Einträge bleiben über "Gesamtübersicht" und "Globale Suche" erreichbar.
     datenMenue: false,
@@ -69,10 +81,9 @@ var EP_MENUE = {
 
     // Gewünschte Reihenfolge der Menüpunkte. Nicht aufgeführte Werte folgen
     // in der Reihenfolge ihres ersten Auftretens in den Daten.
-    reihenfolge: ['BPOLD KO', 'BPOLI TR', 'BPOLI KL', 'BPOLI SB', 'BPOLI KS', 'BPOLI F', 'BPOLI KB F', 'BPOLI DBBK',
-                  'LEZ', 'Grundsatz', 'Technik'],
+    reihenfolge: (window.EP_LOKAL && window.EP_LOKAL.reihenfolge) || [],
 
-    // Optional andere Beschriftung im Menü, z. B. { 'BPOLI TR': 'Trier' }
+    // Optional andere Beschriftung im Menü, z. B. { 'Wache Nord': 'Nord' }
     beschriftung: {},
 
     // Werte der Spalte "hauptmenue", die keinen eigenen Menüpunkt erhalten
@@ -111,7 +122,7 @@ var EP_MENUE = {
             (daten[q].daten || []).forEach(function (item) {
                 var feld = String(item.hauptmenue || '').trim();
                 if (ausblenden.indexOf(feld.toLowerCase()) > -1) return;
-                // mehrere Einträge in einer Zelle ("BPOLI TR, BPOLI KL") aufteilen
+                // mehrere Einträge in einer Zelle (durch Komma getrennt) aufteilen
                 feld.split(/\s*[,;|]\s*/).forEach(function (w) {
                     w = w.trim();
                     var k = w.toLowerCase();

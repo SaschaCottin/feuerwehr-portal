@@ -6,8 +6,9 @@ Daten_Einsatzportal.js
 Daten_Navigator.js
 # Zuständigkeiten je Zug
 Daten_Zugverbindungen.js
-# Sicherung der BPOL-Fassung, interne Werkzeuge und Unterlagen
-_Sicherung_BPOL/
+# Sicherungen, lokale Einstellungen, interne Werkzeuge und Unterlagen
+_Sicherung_*/
+ep-lokal.js
 redaktion/
 docs/
 vorlagen/
