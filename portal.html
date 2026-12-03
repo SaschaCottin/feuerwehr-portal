@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal</title>
+  <!--
+    Einsatzportal – LOKALE FASSUNG für die Ablage (Aufruf per Doppelklick bzw. file://)
+    Im selben Ordner benötigt:
+      portal.html          (diese Datei)
+      ep-sp-listen.js      (lädt Datenbank.js bzw. auf SharePoint die Listen)
+      Datenbank.js         (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js)
+      Daten_*.js           (je Datenbank eine Datei, vom Redaktionswerkzeug erzeugt)
+      ep-menue.js          (erzeugt das Hauptmenü aus den Daten)
+      ep-seitenleiste.js   (klappbare Seitenleiste)
+      style-sp.css         (Stylesheet, identisch zur SharePoint-Fassung)
+      suche.html           (Globale Suche über alle Datenbanken)
+    Inhalt und Funktionen entsprechen einsatzportal-sp.html (SharePoint).
+  -->
+
+  <link rel="stylesheet" href="style-sp.css">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // Workaround (Edge): Links auf portal.html (nur anderes ?d=) per Neuladen statt Navigation
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a.protocol !== 'file:') return;
+    // Seitenleisten-Links (#) und Skript-Links nicht abfangen
+    var roh = a.getAttribute('href') || '';
+    if (roh.charAt(0) === '#' || /^javascript:/i.test(roh)) return;
+
+    function dateiname(p) {
+      try { p = decodeURIComponent(p); } catch (x) {}
+      return p.split('/').pop().toLowerCase();
+    }
+    if (dateiname(a.pathname) !== dateiname(location.pathname)) return;
+
+    e.preventDefault();
+    try {
+      history.replaceState(null, '', location.pathname + a.search + a.hash);
+      location.reload();
+    } catch (err) {
+      location.href = a.href;
+    }
+  }, true);
+  </script>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js"></script>
+  <script src="ep-menue.js"></script>
+  <script src="ep-seitenleiste.js"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="#" id="ep-homeLink" title="Zur Startseite">
+          <div class="fw-signet" aria-label="Startseite">112</div>
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle">Einsatzportal<span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper">
+
+    <aside class="db-sidebar">
+      <h3>Inhalt</h3>
+      <div id="ep-chapterNav"></div>
+    </aside>
+
+    <main class="db-main">
+
+      <div class="search-container">
+        <input type="text" id="ep-portalSearch" class="search-input" placeholder="Suchen nach Stichworten, Themen, Kapiteln...">
+        <select id="ep-portalSort" class="search-input" style="flex: 0 0 220px;">
+          <option value="manuell">Manuell (nach Vorgabe)</option>
+          <option value="az">Alphabetisch (A-Z)</option>
+          <option value="za">Alphabetisch (Z-A)</option>
+          <option value="type">Nach Typ (Web, XLS, Doc)</option>
+        </select>
+      </div>
+
+      <div id="ep-activeFilterContainer" style="display: none; margin-bottom: 15px;">
+        <span id="ep-activeFilterText" class="filter-pill"></span>
+      </div>
+
+      <div id="ep-tabelleContainer" class="portal-container">
+        <div class="empty-message">Einsatzportal wird geladen …</div>
+      </div>
+
+    </main>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> &ndash; Lage- und Informationsseiten
+  </footer>
+
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // =====================================================================
+    // KONFIGURATION – nur hier den Pfad anpassen (serverrelativ, mit / am Ende)
+    // =====================================================================
+    // LOKALE FASSUNG: alle Pfade relativ zum Ordner, in dem portal.html liegt
+    var EP_BASIS       = '';
+    var EP_PORTALSEITE = 'portal.html';
+    var EP_SUCHSEITE   = 'suche.html';
+
+    // PFAD-UMSETZUNG für Dokument-Links aus Einsatzportal.js
+    // Laufwerkspfade (Z:\...) funktionieren auf SharePoint nicht. Liegen die
+    // Dateien mit gleicher Ordnerstruktur in einer SharePoint-Bibliothek,
+    // werden die Pfade hier automatisch umgeschrieben – Einsatzportal.js
+    // bleibt unverändert. Groß-/Kleinschreibung wird ignoriert.
+    // Beispiel (Kommentarzeichen entfernen und Ziel anpassen):
+    var EP_PFAD_ERSETZUNG = [
+        // { von: 'Z:\\Ablage\\Portal\\', nach: '/sites/portal/Dokumente/' }
+    ];
+
+    // GEWÜNSCHTE REIHENFOLGE DER KAPITEL / THEMEN
+    const kapitelReihenfolge = [
+        "Einsatzleitstelle", "Einsatzleitstelle / LEZ", "Leitstelle"
+    ];
+    const themenReihenfolge = [
+        "Allgemeines",
+        "Dienstpläne",
+        "Formulare"
+    ];
+
+    // Mapping Dienststellen (Kurzform ist maßgeblich, Langform zur Sicherheit)
+    const dienststellenMap = {
+        "TR":         { name: "BPOLI TR",   h1: "Bundespolizeiinspektion Trier" },
+        "BPOLI TR":   { name: "BPOLI TR",   h1: "Bundespolizeiinspektion Trier" },
+        "KO":         { name: "BPOLI KO",   h1: "Bundespolizeidirektion Koblenz" },
+        "BPOLD KO":   { name: "BPOLD KO",   h1: "Bundespolizeidirektion Koblenz" },
+        "KL":         { name: "BPOLI KL",   h1: "Bundespolizeiinspektion Kaiserslautern" },
+        "BPOLI KL":   { name: "BPOLI KL",   h1: "Bundespolizeiinspektion Kaiserslautern" },
+        "KS":         { name: "BPOLI KS",   h1: "Bundespolizeiinspektion Kassel" },
+        "BPOLI KS":   { name: "BPOLI KS",   h1: "Bundespolizeiinspektion Kassel" },
+        "SB":         { name: "BPOLI SB",   h1: "Bundespolizeiinspektion Saarbrücken" },
+        "BPOLI SB":   { name: "BPOLI SB",   h1: "Bundespolizeiinspektion Saarbrücken" },
+        "F":          { name: "BPOLI F",    h1: "Bundespolizeiinspektion Frankfurt am Main" },
+        "BPOLI F":    { name: "BPOLI F",    h1: "Bundespolizeiinspektion Frankfurt am Main" },
+        "KBF":        { name: "BPOLI KB F", h1: "Bundespolizeiinspektion Kriminalitätsbekämpfung Frankfurt am Main" },
+        "BPOLI KB F": { name: "BPOLI KB F", h1: "Bundespolizeiinspektion Kriminalitätsbekämpfung Frankfurt am Main" },
+        "DBBK":       { name: "BPOLI DBBK", h1: "Bundespolizeiinspektion Deutsche Bundesbank" },
+        "BPOLI DBBK": { name: "BPOLI DBBK", h1: "Bundespolizeiinspektion Deutsche Bundesbank" }
+    };
+
+    // Zustand
+    let activeTopic = null;
+    let activeChapter = null;
+    // Seitenleiste: aufgeklappte Kapitel (Kleinschreibung). Anfangs alle zu;
+    // das gewählte Kapitel wird automatisch aufgeklappt.
+    const offeneKapitel = {};
+    let currentSort = 'manuell';
+
+    function $(id) { return document.getElementById(id); }
+
+    function escapeHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    // Dokument-URL anhand EP_PFAD_ERSETZUNG umschreiben
+    function wandleUrl(url) {
+        url = url || '';
+        const klein = url.toLowerCase();
+        for (let i = 0; i < EP_PFAD_ERSETZUNG.length; i++) {
+            const r = EP_PFAD_ERSETZUNG[i];
+            if (klein.indexOf(r.von.toLowerCase()) === 0) {
+                const rest = url.substring(r.von.length).replace(/\\/g, '/');
+                return encodeURI(r.nach + rest);
+            }
+        }
+        return url.replace(/"/g, '&quot;');
+    }
+
+    // Hauptmenü-Links aus navData auf die SharePoint-Seite umbiegen
+    // (portal.html?d=BPOLI KL  ->  aktuelle Seite?d=KL) und aktiven Eintrag markieren
+    function passeNavAn(aktiverKey) {
+        const nav = $('ep-mainNav');
+        if (!nav) return;
+        const links = nav.getElementsByTagName('a');
+        for (let i = 0; i < links.length; i++) {
+            const a = links[i];
+            const href = a.getAttribute('href') || '';
+            const m = href.match(/^portal\.html\?d=(.*)$/i);
+            if (m) {
+                let wert = m[1];
+                try { wert = decodeURIComponent(wert); } catch (e) {}
+                const kurz = wert.trim().replace(/^(BPOLI|BPOLD)\s*/i, "").replace(/\s+/g, "");
+                const key = kurz.toUpperCase();
+                a.setAttribute('href', EP_PORTALSEITE + '?d=' + encodeURIComponent(kurz));
+                if (aktiverKey && key === aktiverKey) {
+                    a.className = (a.className ? a.className + ' ' : '') + 'aktiv';
+                }
+            } else if (/^portal\.html$/i.test(href)) {
+                // Gesamtübersicht (portal.html ohne ?d=): aktiv, wenn keine Dienststelle gewählt ist
+                a.setAttribute('href', EP_PORTALSEITE);
+                if (!aktiverKey) a.className = (a.className ? a.className + ' ' : '') + 'aktiv';
+            } else if (/^suche\.html?$/i.test(href)) {
+                // Globale Suche -> SharePoint-Seite Suche.aspx
+                a.setAttribute('href', EP_SUCHSEITE);
+            } else if (href && !/^(https?:|file:|\/|#|javascript:)/i.test(href)) {
+                // andere relative Links (z. B. suche.html) relativ zum Portal-Ordner auflösen
+                a.setAttribute('href', EP_BASIS + href);
+            }
+        }
+    }
+
+    function zeigeFehler(text) {
+        const c = $('ep-tabelleContainer');
+        if (c) c.innerHTML = '<div class="empty-message">' + text + '</div>';
+    }
+
+    // ---------------------------------------------------------------------
+    // Portal starten
+    // ---------------------------------------------------------------------
+    // ---------------------------------------------------------------------
+    // Datensätze aufbereiten
+    // ---------------------------------------------------------------------
+    const EP_TYPEN = ['WEB', 'URL', 'LINK', 'PDF', 'DOC', 'DOCX', 'DOCM', 'DOT', 'DOTX', 'XLS', 'XLSX', 'XLSM',
+                      'PPT', 'PPTX', 'MSG', 'TXT', 'HTM', 'HTML', 'ORDNER', 'ZIP', 'JPG', 'PNG', 'MP4'];
+
+    function typAusUrl(url) {
+        url = (url || '').trim();
+        if (!url) return '';
+        if (/^https?:/i.test(url)) {
+            const pfad = url.split(/[?#]/)[0];
+            const ext = (pfad.match(/\.([a-z0-9]{2,4})$/i) || [])[1];
+            return (ext && EP_TYPEN.indexOf(ext.toUpperCase()) > -1 && !/^html?$/i.test(ext)) ? ext.toUpperCase() : 'WEB';
+        }
+        const datei = url.split(/[\\/]/).pop();
+        const ext = (datei.match(/\.([a-z0-9]{2,4})$/i) || [])[1];
+        return ext ? ext.toUpperCase() : 'ORDNER';
+    }
+
+    function bereiteAuf(item) {
+        const t = (item.typ || '').trim().toUpperCase();
+        const s = (item.stichwoerter || '').trim().toUpperCase();
+        // Typ und Stichwörter vertauscht (z. B. typ "MKÜ, KO", stichwoerter "WEB")
+        if (t && EP_TYPEN.indexOf(t) === -1 && EP_TYPEN.indexOf(s) > -1) {
+            const alt = item.typ;
+            item.typ = item.stichwoerter;
+            item.stichwoerter = alt;
+        } else if (!t && EP_TYPEN.indexOf(s) > -1) {
+            item.typ = item.stichwoerter;
+            item.stichwoerter = '';
+        }
+        if (!(item.typ || '').trim()) item.typ = typAusUrl(item.url);
+        if (!(item.thema || '').trim()) item.thema = 'Allgemeines';
+        return item;
+    }
+
+    function start() {
+
+        // 1. URL-Parameter ?d= auslesen und auf Kurzform bringen
+        const urlParams = new URLSearchParams(window.location.search);
+        const rawParam = urlParams.get('d');
+        const paramKey = rawParam
+            ? rawParam.trim().toUpperCase().replace(/^(BPOLI|BPOLD)\s*/, "").replace(/\s+/g, "")
+            : null;
+
+        const info = paramKey ? dienststellenMap[paramKey] : null;
+
+        // Datensätze aufbereiten; Einträge ohne Anzeigetext ausblenden
+        // Daten aus allen geladenen Dateien zusammenführen:
+        //  - neue Dateien je Bereich/Dienststelle: window.portalTeile (Liste von Listen)
+        //  - alte Einzeldatei bzw. SharePoint-Listen: portalDaten
+        const roh = [];
+        if (Array.isArray(window.portalTeile)) window.portalTeile.forEach(t => { if (Array.isArray(t)) Array.prototype.push.apply(roh, t); });
+        if (typeof portalDaten !== 'undefined' && Array.isArray(portalDaten)) Array.prototype.push.apply(roh, portalDaten);
+        const datenVorhanden = Array.isArray(window.portalTeile) || typeof portalDaten !== 'undefined';
+        const daten = datenVorhanden
+            ? roh.map(bereiteAuf).filter(item => (item.anzeigetext || '').trim() !== '')
+            : null;
+
+        // 2. Titel und Überschrift anpassen
+        if (info) {
+            // Überschrift bleibt der Portalname; die Dienststelle erscheint im Untertitel
+            document.title = window.epTitel ? epTitel(info.name) : "Feuerwehr-Portal - " + info.name;
+            const bi = $('ep-bereich'); if (bi) bi.textContent = ' · ' + info.h1;
+        } else if (paramKey && typeof navData !== 'undefined') {
+            // Bereich (z. B. LEZ, Grundsatz, Technik): Beschriftung aus dem Menü übernehmen
+            const navEintrag = navData.filter(n => {
+                const m = (n.url || '').match(/\?d=(.*)$/);
+                if (!m) return false;
+                let w = m[1]; try { w = decodeURIComponent(w); } catch (e) {}
+                return w.trim().toUpperCase().replace(/^(BPOLI|BPOLD)\s*/, "").replace(/\s+/g, "") === paramKey;
+            })[0];
+            const bereich = navEintrag ? navEintrag.text.replace(/<[^>]*>/g, '').trim() : rawParam;
+            document.title = window.epTitel ? epTitel(bereich) : "Feuerwehr-Portal - " + bereich;
+            const b = $('ep-bereich'); if (b) b.textContent = ' \u00b7 ' + bereich;
+        }
+
+        // 3. Langform in der Adresszeile auf Kurzform umschreiben
+        //    (andere SharePoint-Parameter bleiben erhalten)
+        if (paramKey && rawParam.trim().toUpperCase().replace(/\s+/g, "") !== paramKey) {
+            try {
+                urlParams.set('d', paramKey);
+                window.history.replaceState(null, '', window.location.pathname + '?' + urlParams.toString() + window.location.hash);
+            } catch (e) { /* nur kosmetisch */ }
+        }
+
+        // 4. Logo-Link: aktuelle SharePoint-Seite, Dienststelle beibehalten
+        const home = $('ep-homeLink');
+        if (home) home.href = EP_PORTALSEITE + (paramKey ? '?d=' + encodeURIComponent(paramKey) : '');
+
+        const targetKurz = info ? info.name.toLowerCase() : (paramKey ? paramKey.toLowerCase() : null);
+        const pureCode   = paramKey ? paramKey.toLowerCase() : "";
+
+        if (typeof renderNav === 'function') {
+            renderNav('ep-mainNav');
+            passeNavAn(paramKey);
+        }
+
+        // -----------------------------------------------------------------
+        // Hauptfunktion zum Rendern
+        // -----------------------------------------------------------------
+        function renderPortal(searchTerm) {
+            searchTerm = searchTerm || "";
+            const container = $('ep-tabelleContainer');
+            const filterContainer = $('ep-activeFilterContainer');
+            const filterText = $('ep-activeFilterText');
+            const searchLower = searchTerm.toLowerCase().trim();
+
+            if (!daten) {
+                console.error("Fehler: 'portalDaten' ist nicht definiert!");
+                zeigeFehler('Fehler: Daten konnten nicht geladen werden.');
+                return;
+            }
+
+            // 1. Nur nach Dienststelle filtern (Grundlage für die Seitenleiste)
+            // ohne ?d=: Einträge für "alle" – gibt es keine, werden alle Einträge gezeigt
+            const allgemein = daten.filter(item => {
+                const haupt = (item.hauptmenue || "").toLowerCase().trim();
+                return (haupt === "alle" || haupt === "" || haupt === "alle/allgemein");
+            });
+            const menuData = (!targetKurz && allgemein.length === 0) ? daten : daten.filter(item => {
+                const haupt = (item.hauptmenue || "").toLowerCase().trim();
+                if (!targetKurz) return (haupt === "alle" || haupt === "" || haupt === "alle/allgemein");
+                if (targetKurz === "alle") return true;
+                // Hauptmenü kann mehrere Einträge enthalten ("BPOLI TR, BPOLI KL");
+                // verglichen wird je Eintrag, damit z. B. "F" nicht "BPOLI KB F" trifft
+                if (haupt === "alle" || haupt === "") return true;
+                return haupt.split(/\s*[,;|\/]\s*/).some(t => {
+                    const tk = t.replace(/^(bpoli|bpold)\s*/, "").replace(/\s+/g, "");
+                    return t === targetKurz || t === "alle" || (pureCode && tk === pureCode);
+                });
+            });
+
+            // 2. Zusätzlich nach Kapitel, Thema und Suchbegriff filtern (Hauptbereich)
+            const filteredData = menuData.filter(item => {
+                const kap = (item.kapitel || "Allgemein").toLowerCase().trim();
+                const thm = (item.thema || "Sonstiges").toLowerCase().trim();
+                const text = (item.anzeigetext || "").toLowerCase().trim();
+                const stich = (item.stichwoerter || item["stichwörter"] || item.stichwort || item.keywords || "").toLowerCase().trim();
+
+                const matchesChapter = (!activeChapter || kap === activeChapter.toLowerCase());
+                const matchesTopic = (!activeTopic || thm === activeTopic.toLowerCase());
+
+                const searchTerms = searchLower.split(/\s+/).filter(t => t.length > 0);
+                const matchesSearch = searchTerms.every(t =>
+                    text.includes(t) || kap.includes(t) || thm.includes(t) || stich.includes(t)
+                );
+
+                return matchesChapter && matchesTopic && matchesSearch;
+            });
+
+            console.log("Einsatzportal – gefundene Datensätze:", filteredData.length, "für Parameter:", rawParam);
+
+            // Filter-Anzeige
+            if (activeTopic || activeChapter) {
+                if (filterContainer) filterContainer.style.display = 'block';
+                const filterLabel = [];
+                if (activeChapter) filterLabel.push("Kapitel: " + activeChapter);
+                if (activeTopic) filterLabel.push("Thema: " + activeTopic);
+                if (filterText) filterText.innerText = filterLabel.join(" | ") + " (Klicken zum Zurücksetzen)";
+            } else {
+                if (filterContainer) filterContainer.style.display = 'none';
+            }
+
+            // Gruppieren nach Kapitel und Thema
+            const categoryMap = {};
+            filteredData.forEach(item => {
+                const kap = item.kapitel || "Allgemein";
+                const thm = item.thema || "Sonstiges";
+                if (!categoryMap[kap]) categoryMap[kap] = {};
+                if (!categoryMap[kap][thm]) categoryMap[kap][thm] = [];
+                categoryMap[kap][thm].push(item);
+            });
+
+            function sortiereNachVorgabe(liste, vorgabe) {
+                return liste.sort((a, b) => {
+                    const iA = vorgabe.indexOf(a);
+                    const iB = vorgabe.indexOf(b);
+                    if (iA !== -1 && iB !== -1) return iA - iB;
+                    if (iA !== -1) return -1;
+                    if (iB !== -1) return 1;
+                    return currentSort === 'za' ? b.localeCompare(a, 'de') : a.localeCompare(b, 'de');
+                });
+            }
+
+            const sortedChapters = sortiereNachVorgabe(Object.keys(categoryMap), kapitelReihenfolge);
+
+            // Seitenleiste: alle Kapitel der Dienststelle mit ihren Themen (eingerückt)
+            const navMap = {};
+            menuData.forEach(item => {
+                const kap = item.kapitel || "Allgemein";
+                const thm = item.thema || "Sonstiges";
+                if (!navMap[kap]) navMap[kap] = {};
+                navMap[kap][thm] = (navMap[kap][thm] || 0) + 1;
+            });
+            const istAktiv = (a, b) => a && b && a.toLowerCase() === b.toLowerCase();
+            let sidebarHtml = `<a href="#" class="ep-alle-btn${(!activeChapter && !activeTopic) ? ' aktiv' : ''}" data-ep-alle="1">Alle Kapitel anzeigen</a>`;
+            sortiereNachVorgabe(Object.keys(navMap), kapitelReihenfolge).forEach(kapName => {
+                const kapAktiv = istAktiv(activeChapter, kapName);
+                const kapOffen = !!offeneKapitel[kapName.toLowerCase()];
+                const themen = sortiereNachVorgabe(Object.keys(navMap[kapName]), themenReihenfolge);
+                const themenId = 'ep-themen-' + kapName.replace(/[^a-zA-Z0-9]/g, '');
+                sidebarHtml += `<div class="ep-kapitel${kapOffen ? ' offen' : ''}"><div class="ep-kap-zeile">`
+                             + `<button type="button" class="ep-kap-pfeil" data-kap-klappen="${escapeHtml(kapName)}" `
+                             + `aria-expanded="${kapOffen}" aria-controls="${themenId}" title="Themen ein-/ausblenden">`
+                             + `<span class="ep-unsichtbar">Themen von ${escapeHtml(kapName)} ein-/ausblenden</span></button>`
+                             + `<a href="#" class="chapter-btn${kapAktiv && !activeTopic ? ' aktiv' : ''}${kapOffen ? ' offen' : ''}" data-kap="${escapeHtml(kapName)}">`
+                             + `${escapeHtml(kapName)}</a></div>`;
+                sidebarHtml += `<div class="ep-themen" id="${themenId}">`;
+                themen.forEach(thmName => {
+                    const thmAktiv = kapAktiv && istAktiv(activeTopic, thmName);
+                    sidebarHtml += `<a href="#" class="topic-btn${thmAktiv ? ' aktiv' : ''}" data-kap="${escapeHtml(kapName)}" data-thm="${escapeHtml(thmName)}">`
+                                 + `${escapeHtml(thmName)}</a>`;
+                });
+                sidebarHtml += `</div></div>`;
+            });
+
+            let html = "";
+
+            if (sortedChapters.length === 0) {
+                html = `<div class="empty-message">Keine Einträge für diese Ansicht gefunden. (URL-Parameter: ?d=${paramKey || 'keiner'})</div>`;
+            } else {
+                sortedChapters.forEach(kapName => {
+                    const safeId = "ep-kap-" + kapName.replace(/[^a-zA-Z0-9]/g, "");
+                    const kapJs = kapName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+                    html += `<div class="chapter-block">`;
+                    html += `<div class="section-title" id="${safeId}" onclick="EP.setChapterFilter('${kapJs}')">${kapName}</div>`;
+                    html += `<div class="cards-grid">`;
+
+                    const themaMap = categoryMap[kapName];
+                    const sortedThemes = sortiereNachVorgabe(Object.keys(themaMap), themenReihenfolge);
+
+                    sortedThemes.forEach(thmName => {
+                        const items = themaMap[thmName];
+                        const thmJs = thmName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+                        items.sort((a, b) => {
+                            if (currentSort === 'manuell') {
+                                const sortA = parseInt(a.sortierung || a.reihenfolge) || 9999;
+                                const sortB = parseInt(b.sortierung || b.reihenfolge) || 9999;
+                                if (sortA !== sortB) return sortA - sortB;
+                                return (a.anzeigetext || "").localeCompare((b.anzeigetext || ""), 'de');
+                            }
+                            const textA = (a.anzeigetext || "").toLowerCase();
+                            const textB = (b.anzeigetext || "").toLowerCase();
+                            const typeA = (a.typ || "").toLowerCase();
+                            const typeB = (b.typ || "").toLowerCase();
+
+                            if (currentSort === 'za') return textB.localeCompare(textA, 'de');
+                            if (currentSort === 'type') {
+                                if (typeA !== typeB) return typeA.localeCompare(typeB);
+                                return textA.localeCompare(textB, 'de');
+                            }
+                            return textA.localeCompare(textB, 'de');
+                        });
+
+                        html += `
+                            <div class="card">
+                                <div class="card-header" onclick="EP.setFilter('${kapJs}', '${thmJs}')">${thmName}</div>
+                                <table class="card-table"><tbody>`;
+
+                        items.forEach(item => {
+                            const typeRaw = (item.typ || '').toUpperCase().trim();
+                            const badgeClass = (typeRaw === 'URL' || typeRaw === 'WEB' || typeRaw === 'LINK') ? 'badge-web'
+                                             : (typeRaw === 'XLS' || typeRaw === 'XLSX') ? 'badge-xls'
+                                             : (typeRaw === 'PDF') ? 'badge-pdf'
+                                             : (typeRaw === 'PPT' || typeRaw === 'PPTX') ? 'badge-ppt'
+                                             : (typeRaw === 'ORDNER') ? 'badge-ordner'
+                                             : 'badge-doc';
+                            const badge = typeRaw ? `<span class="badge ${badgeClass}">${escapeHtml(typeRaw)}</span>` : '';
+                            const titel = escapeHtml(item.anzeigetext);
+                            const link = (item.url || '').trim()
+                                ? `<a target="_blank" href="${wandleUrl(item.url)}" class="doc-link">${titel}</a>`
+                                : `<span class="doc-link ep-ohne-link" title="Noch kein Link hinterlegt">${titel}</span>`;
+                            html += `<tr>
+                                        <td style="width: 45px;">${badge}</td>
+                                        <td>${link}</td>
+                                     </tr>`;
+                        });
+                        html += `</tbody></table></div>`;
+                    });
+                    html += `</div></div>`;
+                });
+            }
+
+            if (container) container.innerHTML = html;
+            const chapterNav = $('ep-chapterNav');
+            if (chapterNav) chapterNav.innerHTML = sidebarHtml;
+        }
+
+        function aktuelleSuche() {
+            const s = $('ep-portalSearch');
+            return s ? s.value : "";
+        }
+
+        // Öffentliche Funktionen gebündelt unter window.EP
+        // (vermeidet Namenskonflikte mit SharePoint-Skripten)
+        window.EP = {
+            render: renderPortal,
+            setChapterFilter: function (name) {
+                if (name) offeneKapitel[name.toLowerCase()] = true;
+                activeChapter = name;
+                activeTopic = null;
+                renderPortal(aktuelleSuche());
+            },
+            setTopicFilter: function (name) {
+                activeTopic = name;
+                renderPortal(aktuelleSuche());
+            },
+            // Kapitel + Thema gemeinsam (Themen können in mehreren Kapiteln vorkommen)
+            setFilter: function (kap, thm) {
+                if (kap) offeneKapitel[kap.toLowerCase()] = true;
+                activeChapter = kap || null;
+                activeTopic = thm || null;
+                renderPortal(aktuelleSuche());
+            },
+            resetAllFilters: function () {
+                activeChapter = null;
+                activeTopic = null;
+                renderPortal(aktuelleSuche());
+            }
+        };
+
+        // Ereignisse
+        const sortEl = $('ep-portalSort');
+        if (sortEl) sortEl.addEventListener('change', function () {
+            currentSort = sortEl.value;
+            renderPortal(aktuelleSuche());
+        });
+
+        // Klicks in der Seitenleiste (Kapitel / Themen / Alle)
+        const chapterNav = $('ep-chapterNav');
+        if (chapterNav) chapterNav.addEventListener('click', function (e) {
+            // Pfeil: Themen ein-/ausklappen, ohne zu filtern
+            const pfeil = e.target.closest ? e.target.closest('[data-kap-klappen]') : null;
+            if (pfeil) {
+                e.preventDefault();
+                const block = pfeil.closest('.ep-kapitel');
+                const schluessel = pfeil.getAttribute('data-kap-klappen').toLowerCase();
+                const auf = !block.classList.contains('offen');
+                offeneKapitel[schluessel] = auf;
+                block.classList.toggle('offen', auf);
+                pfeil.setAttribute('aria-expanded', String(auf));
+                const btn = block.querySelector('.chapter-btn');
+                if (btn) btn.classList.toggle('offen', auf);
+                return;
+            }
+            let el = e.target;
+            while (el && el !== chapterNav && !(el.getAttribute && (el.getAttribute('data-kap') || el.getAttribute('data-ep-alle')))) el = el.parentNode;
+            if (!el || el === chapterNav) return;
+            e.preventDefault();
+            if (el.getAttribute('data-ep-alle')) { window.EP.resetAllFilters(); return; }
+            const kap = el.getAttribute('data-kap');
+            const thm = el.getAttribute('data-thm');
+            if (thm) {
+                // erneuter Klick auf das aktive Thema -> zurück zum Kapitel
+                const gleich = activeTopic && activeTopic.toLowerCase() === thm.toLowerCase() &&
+                               activeChapter && activeChapter.toLowerCase() === kap.toLowerCase();
+                window.EP.setFilter(kap, gleich ? null : thm);
+            } else if (activeChapter && activeChapter.toLowerCase() === kap.toLowerCase() && !activeTopic) {
+                // erneuter Klick auf das gewählte Kapitel -> Themen ein-/ausklappen
+                offeneKapitel[kap.toLowerCase()] = !offeneKapitel[kap.toLowerCase()];
+                renderPortal(aktuelleSuche());
+            } else {
+                window.EP.setChapterFilter(kap);
+            }
+        });
+
+        const filterText = $('ep-activeFilterText');
+        if (filterText) filterText.addEventListener('click', window.EP.resetAllFilters);
+
+        const searchInput = $('ep-portalSearch');
+        if (searchInput) {
+            searchInput.addEventListener('input', e => renderPortal(e.target.value));
+            // Enter im Suchfeld löst nichts aus
+            searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+        }
+
+        renderPortal();
+    }
+
+    function wennBereit() {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', start);
+        } else {
+            start();
+        }
+    }
+
+    // Ablauf: CSS laden -> Datenskript laden -> Portal starten
+    // Einsatzportal.js wurde im <head> geladen -> direkt starten
+    wennBereit();
+})();
+</script>
+</body>
+</html>

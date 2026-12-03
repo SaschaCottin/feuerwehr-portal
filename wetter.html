@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal - Wetter</title>
+  <!--
+    Einsatzportal – WETTER DES DWD (Doppelklick-Fassung und SharePoint)
+    Live aus der Schnittstelle der DWD-App "WarnWetter" (bund.dev), ohne API-Schlüssel:
+    amtliche Wetterwarnungen je Ort und Vorhersage (Stunden und 7 Tage) je Wetterstation.
+    Orte, Stationen und Schnittstellenadressen: Konfiguration oben in ep-wetter.js.
+    Fällt eine Quelle aus (Firewall, Proxy, CORS), zeigt nur ihr Teil einen Hinweis.
+    Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-wetter.js, style-sp.css
+  -->
+
+  <link rel="stylesheet" href="style-sp.css">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js oder ep-wetter.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js"></script>
+  <script src="ep-menue.js"></script>
+  <!-- Wetter: Seite (ep-wetter.js) -->
+  <script src="ep-wetter.js"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <div class="fw-signet" aria-label="Startseite">112</div>
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle">Einsatzportal<span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper ep-breit">
+    <main class="db-main ep-wn ep-lb ep-wt">
+
+      <section class="ep-bhf-suche-gross">
+        <div class="ep-tf-zeile">
+          <h2>Wetter</h2>
+          <span class="ep-bhf-stand" id="ep-wtStand"></span>
+          <button type="button" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-wtNeuLaden">Aktualisieren</button>
+          <a class="ep-bhf-knopf" href="warnungen.html">Warnlage</a>
+        </div>
+        <p>Amtliche Wetterwarnungen und Vorhersage des Deutschen Wetterdienstes für die Standorte im Bereich &ndash;
+          live aus der Schnittstelle der DWD-App (bund.dev). Die Seite lädt sich alle 10 Minuten neu.
+          Eine Warnung anklicken für Text und Verhaltenshinweise.</p>
+        <div class="ep-lb-statusleiste" id="ep-wtStatus" aria-live="polite"></div>
+        <div class="ep-wt-deutschland" id="ep-wtDeutschland"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <div id="ep-wtWarnHinweis"></div>
+        <div id="ep-wtVhHinweis"></div>
+        <div class="ep-wt-orte" id="ep-wtOrte"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Daten: Deutscher Wetterdienst (DWD), ohne Gewähr.
+  </footer>
+
+</div>
+
+</body>
+</html>

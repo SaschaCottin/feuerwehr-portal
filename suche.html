@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Globale Suche - Feuerwehr-Portal</title>
+  <!--
+    Einsatzportal – GLOBALE SUCHE über alle Datenbanken (Aufruf per Doppelklick bzw. file://)
+    Im selben Ordner benötigt:
+      suche.html           (diese Datei)
+      portal.html          (Einsatzportal)
+      ep-sp-listen.js      (lädt Datenbank.js bzw. auf SharePoint die Listen)
+      Datenbank.js         (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js)
+      Daten_*.js           (je Datenbank eine Datei, vom Redaktionswerkzeug erzeugt)
+      ep-menue.js          (erzeugt das Hauptmenü aus den Daten)
+      ep-seitenleiste.js   (klappbare Seitenleiste)
+      style-sp.css         (Stylesheet, identisch zur SharePoint-Fassung)
+
+    Aufruf mit Vorgaben möglich: suche.html?q=Alarmierung&d=TR&quelle=Navigator
+  -->
+
+  <link rel="stylesheet" href="style-sp.css">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // Workaround (Edge): Links auf portal.html (nur anderes ?d=) per Neuladen statt Navigation
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a.protocol !== 'file:') return;
+    // Seitenleisten-Links (#) und Skript-Links nicht abfangen
+    var roh = a.getAttribute('href') || '';
+    if (roh.charAt(0) === '#' || /^javascript:/i.test(roh)) return;
+
+    function dateiname(p) {
+      try { p = decodeURIComponent(p); } catch (x) {}
+      return p.split('/').pop().toLowerCase();
+    }
+    if (dateiname(a.pathname) !== dateiname(location.pathname)) return;
+
+    e.preventDefault();
+    try {
+      history.replaceState(null, '', location.pathname + a.search + a.hash);
+      location.reload();
+    } catch (err) {
+      location.href = a.href;
+    }
+  }, true);
+  </script>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js"></script>
+  <script src="ep-menue.js"></script>
+  <script src="ep-seitenleiste.js"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <div class="fw-signet" aria-label="Startseite">112</div>
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle">Einsatzportal<span id="ep-bereich"> &middot; Globale Suche</span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper">
+
+    <aside class="db-sidebar">
+      <h3>Treffer eingrenzen</h3>
+      <div id="ep-filterNav"></div>
+    </aside>
+
+    <main class="db-main">
+
+      <div class="search-container">
+        <input type="search" id="ep-sucheEingabe" class="search-input" autocomplete="off"
+               placeholder="In allen Datenbanken suchen: Stichworte, Dokumente, Kapitel, Dienststellen ...">
+        <select id="ep-sucheSort" class="search-input" style="flex: 0 0 220px;">
+          <option value="relevanz">Nach Relevanz</option>
+          <option value="az">Alphabetisch (A-Z)</option>
+          <option value="za">Alphabetisch (Z-A)</option>
+          <option value="type">Nach Typ (Web, XLS, Doc)</option>
+        </select>
+      </div>
+
+      <div id="ep-activeFilterContainer" style="display: none; margin-bottom: 15px;">
+        <span id="ep-activeFilterText" class="filter-pill" title="Klicken zum Zurücksetzen"></span>
+      </div>
+
+      <div id="ep-ergebnisse" class="portal-container">
+        <div class="empty-message">Suche wird geladen …</div>
+      </div>
+
+    </main>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> &ndash; Lage- und Informationsseiten
+  </footer>
+
+</div>
+
+<style>
+  #ep-root mark.ep-treffer { background: #fff3b0; color: inherit; padding: 0 1px; border-radius: 2px; }
+  #ep-root .ep-meta { display: block; font-size: 0.8em; color: #64748b; margin-top: 2px; }
+  #ep-root .ep-anzahl { float: right; font-weight: normal; opacity: .7; }
+  #ep-root .ep-hinweis { color: #64748b; margin: 0 0 15px; }
+  #ep-root .card-header a, #ep-root .card-header a:visited { color: inherit; text-decoration: none; display: block; }
+</style>
+
+<script>
+(function () {
+    'use strict';
+
+    // =====================================================================
+    // KONFIGURATION
+    // =====================================================================
+    var EP_PORTALSEITE = 'portal.html';
+    var EP_SUCHSEITE   = 'suche.html';
+    var MIN_ZEICHEN    = 2;      // Suche startet ab dieser Länge
+    var MAX_TREFFER    = 500;    // Schutz bei sehr allgemeinen Suchbegriffen
+
+    // wie in portal.html: Laufwerkspfade für SharePoint umschreiben
+    var EP_PFAD_ERSETZUNG = [
+        // { von: 'Z:\\Ablage\\Portal\\', nach: '/sites/portal/Dokumente/' }
+    ];
+
+    // Zustand
+    var filterQuelle = null;     // z. B. "Einsatzportal"
+    var filterMenue  = null;     // z. B. "BPOLI TR"
+    var sortierung   = 'relevanz';
+
+    function $(id) { return document.getElementById(id); }
+
+    function escapeHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    // Für den Vergleich: klein, Umlaute auf den Grundbuchstaben ("Führung", "Fuehrung" und
+    // "Fuhrung" sind gleich; "dienstplan" findet "Dienstpläne"). "ae/oe/ue" nach einem Vokal
+    // bleiben stehen (z. B. "neue", "Mauer").
+    function norm(s) {
+        return String(s == null ? '' : s).toLowerCase()
+            .replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss')
+            .replace(/([^aeiouäöü])([aou])e/g, '$1$2');
+    }
+
+    function kurzform(wert) {
+        return String(wert || '').trim().replace(/^(BPOLI|BPOLD)\s*/i, '').replace(/\s+/g, '');
+    }
+
+    function wandleUrl(url) {
+        url = url || '';
+        var klein = url.toLowerCase();
+        for (var i = 0; i < EP_PFAD_ERSETZUNG.length; i++) {
+            var r = EP_PFAD_ERSETZUNG[i];
+            if (klein.indexOf(r.von.toLowerCase()) === 0) {
+                return encodeURI(r.nach + url.substring(r.von.length).replace(/\\/g, '/'));
+            }
+        }
+        return url.replace(/"/g, '&quot;');
+    }
+
+    // ---------------------------------------------------------------------
+    // Typ ermitteln (wie portal.html)
+    // ---------------------------------------------------------------------
+    var EP_TYPEN = ['WEB', 'URL', 'LINK', 'PDF', 'DOC', 'DOCX', 'DOCM', 'DOT', 'DOTX', 'XLS', 'XLSX', 'XLSM',
+                    'PPT', 'PPTX', 'MSG', 'TXT', 'HTM', 'HTML', 'ORDNER', 'ZIP', 'JPG', 'PNG', 'MP4'];
+
+    function typAusUrl(url) {
+        url = (url || '').trim();
+        if (!url) return '';
+        if (/^https?:/i.test(url)) {
+            var ext1 = (url.split(/[?#]/)[0].match(/\.([a-z0-9]{2,4})$/i) || [])[1];
+            return (ext1 && EP_TYPEN.indexOf(ext1.toUpperCase()) > -1 && !/^html?$/i.test(ext1)) ? ext1.toUpperCase() : 'WEB';
+        }
+        var ext2 = (url.split(/[\\/]/).pop().match(/\.([a-z0-9]{2,4})$/i) || [])[1];
+        return ext2 ? ext2.toUpperCase() : 'ORDNER';
+    }
+
+    function ermittleTyp(item) {
+        var t = (item.typ || '').trim().toUpperCase();
+        var s = (item.stichwoerter || '').trim().toUpperCase();
+        if (t && EP_TYPEN.indexOf(t) > -1) return t;
+        if (EP_TYPEN.indexOf(s) > -1) return s;          // Typ und Stichwörter vertauscht
+        return typAusUrl(item.url);
+    }
+
+    function badgeHtml(typ) {
+        if (!typ) return '';
+        var k = (typ === 'URL' || typ === 'WEB' || typ === 'LINK') ? 'badge-web'
+              : (typ === 'XLS' || typ === 'XLSX' || typ === 'XLSM') ? 'badge-xls'
+              : (typ === 'PDF') ? 'badge-pdf'
+              : (typ === 'PPT' || typ === 'PPTX') ? 'badge-ppt'
+              : (typ === 'ORDNER') ? 'badge-ordner'
+              : 'badge-doc';
+        return '<span class="badge ' + k + '">' + escapeHtml(typ) + '</span>';
+    }
+
+    // ---------------------------------------------------------------------
+    // Suchindex aus allen Datenbanken (window.epDaten) aufbauen
+    // ---------------------------------------------------------------------
+    function baueIndex() {
+        var index = [];
+        var quellen = window.epDaten || {};
+        Object.keys(quellen).forEach(function (q) {
+            (quellen[q].daten || []).forEach(function (item) {
+                if (!(item.anzeigetext || '').trim()) return;
+                var typ = ermittleTyp(item);
+                var stich = item.stichwoerter;
+                if (EP_TYPEN.indexOf((stich || '').trim().toUpperCase()) > -1) stich = item.typ;  // vertauscht
+                var e = {
+                    quelle: quellen[q].titel || q,
+                    hauptmenue: (item.hauptmenue || '').trim() || 'Alle',
+                    kapitel: (item.kapitel || '').trim() || 'Allgemein',
+                    thema: (item.thema || '').trim() || 'Allgemeines',
+                    text: item.anzeigetext.trim(),
+                    stichwoerter: (stich || '').trim(),
+                    typ: typ,
+                    url: (item.url || '').trim()
+                };
+                e.nText  = norm(e.text);
+                e.nStich = norm(e.stichwoerter);
+                e.nOrt   = norm(e.kapitel + ' ' + e.thema + ' ' + e.hauptmenue + ' ' + e.quelle);
+                e.nUrl   = norm(decodeSafe(e.url.split(/[\\\/]/).pop()));
+                index.push(e);
+            });
+        });
+        return index;
+    }
+
+    function decodeSafe(s) { try { return decodeURIComponent(s); } catch (x) { return s; } }
+
+    // Alle Begriffe müssen vorkommen; Punkte für die Sortierung nach Relevanz
+    function bewerte(e, begriffe) {
+        var punkte = 0;
+        for (var i = 0; i < begriffe.length; i++) {
+            var b = begriffe[i], p = 0;
+            if (e.nText.indexOf(b) > -1)  p += (e.nText.indexOf(b) === 0 ? 12 : 10);
+            if (e.nStich.indexOf(b) > -1) p += 6;
+            if (e.nOrt.indexOf(b) > -1)   p += 3;
+            if (e.nUrl.indexOf(b) > -1)   p += 1;
+            if (!p) return 0;
+            punkte += p;
+        }
+        return punkte;
+    }
+
+    // Suchbegriffe im Text hervorheben (umlauttolerant)
+    function markiere(text, begriffe) {
+        var html = escapeHtml(text);
+        if (!begriffe.length) return html;
+        var varianten = { a: '(?:ae|ä|a)', o: '(?:oe|ö|o)', u: '(?:ue|ü|u)' };
+        var muster = begriffe.map(function (b) {
+            return b.replace(/ss/g, '\u0000').split('').map(function (z) {
+                if (z === '\u0000') return '(?:ss|ß)';
+                return varianten[z] || z.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            }).join('');
+        }).join('|');
+        try {
+            var re = new RegExp('(' + muster + ')', 'gi');
+            // nur Textteile ersetzen, nicht in Entitäten (&amp; ...)
+            return html.split(/(&[a-z#0-9]+;)/i).map(function (teil) {
+                return /^&[a-z#0-9]+;$/i.test(teil) ? teil : teil.replace(re, '<mark class="ep-treffer">$1</mark>');
+            }).join('');
+        } catch (x) { return html; }
+    }
+
+    // ---------------------------------------------------------------------
+    // Hauptmenü (Links auf portal.html?d=..., Suche als aktiv markieren)
+    // ---------------------------------------------------------------------
+    function passeNavAn() {
+        var nav = $('ep-mainNav');
+        if (!nav) return;
+        var links = nav.getElementsByTagName('a');
+        for (var i = 0; i < links.length; i++) {
+            var a = links[i], href = a.getAttribute('href') || '';
+            var m = href.match(/^portal\.html\?d=(.*)$/i);
+            if (m) {
+                a.setAttribute('href', EP_PORTALSEITE + '?d=' + encodeURIComponent(kurzform(decodeSafe(m[1]))));
+            } else if (/^suche\.html?$/i.test(href)) {
+                a.setAttribute('href', EP_SUCHSEITE);
+                a.className = (a.className ? a.className + ' ' : '') + 'aktiv';
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Start
+    // ---------------------------------------------------------------------
+    function start() {
+        if (typeof renderNav === 'function') { renderNav('ep-mainNav'); passeNavAn(); }
+
+        var index = baueIndex();
+        var eingabe = $('ep-sucheEingabe');
+        var container = $('ep-ergebnisse');
+
+        if (!index.length) {
+            container.innerHTML = '<div class="empty-message">Fehler: Es wurden keine Daten geladen (Datenbank.js / Daten_*.js bzw. ep-sp-listen.js prüfen; Fehlersuche: #diagnose an die Adresse anhängen).</div>';
+            return;
+        }
+
+        // Startwerte aus der Adresse: suche.html?q=Alarm&d=TR&quelle=Navigator
+        var p = new URLSearchParams(location.search);
+        eingabe.value = p.get('q') || '';
+        if (p.get('quelle')) filterQuelle = p.get('quelle');
+        if (p.get('d')) {
+            var dk = kurzform(p.get('d')).toUpperCase();
+            index.some(function (e) {
+                if (kurzform(e.hauptmenue).toUpperCase() === dk) { filterMenue = e.hauptmenue; return true; }
+            });
+        }
+
+        function schreibeAdresse(suche) {
+            var q = new URLSearchParams();
+            if (suche) q.set('q', suche);
+            if (filterMenue) q.set('d', kurzform(filterMenue));
+            if (filterQuelle) q.set('quelle', filterQuelle);
+            var s = q.toString();
+            try { history.replaceState(null, '', location.pathname + (s ? '?' + s : '')); } catch (x) {}
+        }
+
+        function zeige() {
+            var suche = eingabe.value.trim();
+            var begriffe = norm(suche).split(/\s+/).filter(function (b) { return b.length > 0; });
+            schreibeAdresse(suche);
+
+            // Filteranzeige
+            var aktiv = [];
+            if (filterQuelle) aktiv.push('Datenbank: ' + filterQuelle);
+            if (filterMenue) aktiv.push('Bereich: ' + filterMenue);
+            $('ep-activeFilterContainer').style.display = aktiv.length ? 'block' : 'none';
+            $('ep-activeFilterText').textContent = aktiv.join(' | ') + ' (Klicken zum Zurücksetzen)';
+
+            // zu kurz -> Übersicht
+            if (suche.length < MIN_ZEICHEN) {
+                var proQuelle = {};
+                index.forEach(function (e) { proQuelle[e.quelle] = (proQuelle[e.quelle] || 0) + 1; });
+                container.innerHTML = '<div class="empty-message">Bitte mindestens ' + MIN_ZEICHEN +
+                    ' Zeichen eingeben. Durchsucht werden ' + index.length + ' Einträge aus ' +
+                    Object.keys(proQuelle).map(function (q) { return escapeHtml(q) + ' (' + proQuelle[q] + ')'; }).join(', ') +
+                    '.</div>';
+                zeigeFilter([], begriffe);
+                return;
+            }
+
+            // Treffer ermitteln
+            var treffer = [];
+            index.forEach(function (e) {
+                var pkt = bewerte(e, begriffe);
+                if (pkt) treffer.push({ e: e, p: pkt });
+            });
+            zeigeFilter(treffer, begriffe);
+
+            var gefiltert = treffer.filter(function (t) {
+                return (!filterQuelle || t.e.quelle === filterQuelle) && (!filterMenue || t.e.hauptmenue === filterMenue);
+            });
+
+            if (!gefiltert.length) {
+                container.innerHTML = '<div class="empty-message">Keine Treffer für „' + escapeHtml(suche) + '“' +
+                    (aktiv.length ? ' mit den gewählten Filtern.' : '.') + '</div>';
+                return;
+            }
+
+            gefiltert.sort(function (a, b) {
+                if (sortierung === 'relevanz' && a.p !== b.p) return b.p - a.p;
+                if (sortierung === 'type' && a.e.typ !== b.e.typ) return a.e.typ.localeCompare(b.e.typ);
+                var c = a.e.text.localeCompare(b.e.text, 'de');
+                return sortierung === 'za' ? -c : c;
+            });
+
+            var gekuerzt = gefiltert.length > MAX_TREFFER;
+            if (gekuerzt) gefiltert = gefiltert.slice(0, MAX_TREFFER);
+
+            // nach Datenbank -> Bereich (Hauptmenü) gruppieren, Reihenfolge = bester Treffer zuerst
+            var gruppen = [], gIndex = {};
+            gefiltert.forEach(function (t) {
+                var gq = t.e.quelle, gm = t.e.hauptmenue;
+                if (!gIndex[gq]) { gIndex[gq] = { name: gq, bereiche: [], bIndex: {} }; gruppen.push(gIndex[gq]); }
+                var g = gIndex[gq];
+                if (!g.bIndex[gm]) { g.bIndex[gm] = { name: gm, eintraege: [] }; g.bereiche.push(g.bIndex[gm]); }
+                g.bIndex[gm].eintraege.push(t.e);
+            });
+
+            var html = '<p class="ep-hinweis">' + (gekuerzt ? 'Die ersten ' + MAX_TREFFER + ' von ' : '') +
+                       treffer.filter(function (t) {
+                           return (!filterQuelle || t.e.quelle === filterQuelle) && (!filterMenue || t.e.hauptmenue === filterMenue);
+                       }).length + ' Treffer für „' + escapeHtml(suche) + '“</p>';
+
+            gruppen.forEach(function (g) {
+                html += '<div class="chapter-block"><div class="section-title">' + escapeHtml(g.name) + '</div><div class="cards-grid">';
+                g.bereiche.forEach(function (b) {
+                    var portalLink = /^alle$/i.test(b.name) ? EP_PORTALSEITE
+                                   : EP_PORTALSEITE + '?d=' + encodeURIComponent(kurzform(b.name));
+                    html += '<div class="card"><div class="card-header"><a href="' + portalLink + '" title="Im Einsatzportal öffnen">' +
+                            escapeHtml(b.name) + '<span class="ep-anzahl">' + b.eintraege.length + '</span></a></div>' +
+                            '<table class="card-table"><tbody>';
+                    b.eintraege.forEach(function (e) {
+                        var titel = markiere(e.text, begriffe);
+                        var link = e.url
+                            ? '<a target="_blank" href="' + wandleUrl(e.url) + '" class="doc-link">' + titel + '</a>'
+                            : '<span class="doc-link ep-ohne-link" title="Noch kein Link hinterlegt">' + titel + '</span>';
+                        var meta = markiere(e.kapitel + ' › ' + e.thema, begriffe) +
+                                   (e.stichwoerter ? ' · ' + markiere(e.stichwoerter, begriffe) : '');
+                        html += '<tr><td style="width: 45px;">' + badgeHtml(e.typ) + '</td>' +
+                                '<td>' + link + '<span class="ep-meta">' + meta + '</span></td></tr>';
+                    });
+                    html += '</tbody></table></div>';
+                });
+                html += '</div></div>';
+            });
+            container.innerHTML = html;
+        }
+
+        // Seitenleiste: Treffer je Datenbank und Bereich, zum Eingrenzen
+        function zeigeFilter(treffer, begriffe) {
+            var nav = $('ep-filterNav');
+            if (!begriffe.length || !treffer.length) {
+                nav.innerHTML = '<p class="ep-hinweis">Nach der Eingabe eines Suchbegriffs lassen sich die Treffer hier nach Datenbank und Bereich eingrenzen.</p>';
+                return;
+            }
+            var baum = {}, reihenfolge = [];
+            treffer.forEach(function (t) {
+                var q = t.e.quelle, m = t.e.hauptmenue;
+                if (!baum[q]) { baum[q] = { n: 0, m: {}, ord: [] }; reihenfolge.push(q); }
+                baum[q].n++;
+                if (!baum[q].m[m]) { baum[q].m[m] = 0; baum[q].ord.push(m); }
+                baum[q].m[m]++;
+            });
+            var h = '<a href="#" class="ep-alle-btn' + (!filterQuelle && !filterMenue ? ' aktiv' : '') + '" data-alle="1">Alle Treffer (' + treffer.length + ')</a>';
+            reihenfolge.forEach(function (q) {
+                var qAktiv = filterQuelle === q;
+                h += '<a href="#" class="chapter-btn' + (qAktiv && !filterMenue ? ' aktiv' : '') + (qAktiv ? ' offen' : '') +
+                     '" data-quelle="' + escapeHtml(q) + '">' + escapeHtml(q) + ' (' + baum[q].n + ')</a><div class="ep-themen">';
+                baum[q].ord.sort(function (a, b) { return a.localeCompare(b, 'de'); }).forEach(function (m) {
+                    h += '<a href="#" class="topic-btn' + (qAktiv && filterMenue === m ? ' aktiv' : '') +
+                         '" data-quelle="' + escapeHtml(q) + '" data-menue="' + escapeHtml(m) + '">' +
+                         escapeHtml(m) + ' (' + baum[q].m[m] + ')</a>';
+                });
+                h += '</div>';
+            });
+            nav.innerHTML = h;
+        }
+
+        // Ereignisse
+        var timer;
+        eingabe.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(zeige, 150); });
+        eingabe.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); zeige(); }
+            if (e.key === 'Escape') { eingabe.value = ''; zeige(); }
+        });
+        $('ep-sucheSort').addEventListener('change', function () { sortierung = this.value; zeige(); });
+        $('ep-activeFilterText').addEventListener('click', function () { filterQuelle = filterMenue = null; zeige(); });
+        $('ep-filterNav').addEventListener('click', function (e) {
+            var el = e.target.closest ? e.target.closest('a') : null;
+            if (!el) return;
+            e.preventDefault();
+            if (el.getAttribute('data-alle')) { filterQuelle = filterMenue = null; }
+            else {
+                var q = el.getAttribute('data-quelle'), m = el.getAttribute('data-menue');
+                if (m) { var gleich = filterMenue === m && filterQuelle === q; filterQuelle = q; filterMenue = gleich ? null : m; }
+                else { filterQuelle = (filterQuelle === q && !filterMenue) ? null : q; filterMenue = null; }
+            }
+            zeige();
+        });
+
+        zeige();
+        eingabe.focus();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+})();
+</script>
+</body>
+</html>

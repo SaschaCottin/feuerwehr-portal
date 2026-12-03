@@ -1,0 +1,1488 @@
+/* ============================================================
+   EINSATZPORTAL – STYLESHEET FÜR SHAREPOINT 2019
+   ------------------------------------------------------------
+   Alle Regeln sind auf #ep-root eingeschränkt, damit
+   - das Portal das SharePoint-Design nicht verändert und
+   - SharePoint-Styles (corev15.css) das Portal nicht überschreiben.
+   Ablage: SiteAssets/einsatzportal/style-sp.css (im selben Ordner wie die Seiten)
+   ============================================================ */
+
+/* ============================================================
+   0. VARIABLEN, RESET & GRUNDLAGEN (statt :root / * / body)
+   ============================================================ */
+#ep-root {
+  --brand-color: #b71c1c;
+  --brand-color-hover: #8e1414;
+  --accent-blue: #d84315;
+  --bg-body: #f7f4f3;
+  --bg-card: #ffffff;
+  --bg-light: #fbf8f7;
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+  --border-color: #eadfdc;
+
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 14px;
+  background-color: var(--bg-body);
+  color: var(--text-main);
+  line-height: 1.5;
+  text-align: left;
+  padding-bottom: 1px; /* verhindert Margin-Collapse mit dem Footer */
+}
+
+#ep-root,
+#ep-root *,
+#ep-root *::before,
+#ep-root *::after {
+  box-sizing: border-box;
+}
+
+#ep-root * {
+  margin: 0;
+  padding: 0;
+}
+
+/* SharePoint setzt eigene Schriften/Rahmen auf Formularelemente */
+#ep-root input,
+#ep-root select,
+#ep-root button,
+#ep-root textarea {
+  font-family: inherit;
+  color: var(--text-main);
+}
+
+/* SharePoint gibt Buttons min-width und margin-left – zurücksetzen */
+#ep-root button {
+  min-width: 0;
+  margin: 0;
+}
+
+#ep-root table { border-spacing: 0; }
+#ep-root td { vertical-align: middle; }
+#ep-root svg { display: block; }
+
+/* ============================================================
+   2. HEADER & NAVIGATION
+   ============================================================ */
+#ep-root .db-header {
+  background: linear-gradient(135deg, #7f1010 0%, var(--brand-color) 100%);
+  color: #ffffff;
+  padding: 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+}
+
+#ep-root .db-header-inner { display: flex; align-items: center; gap: 16px; }
+
+#ep-root .db-header h1 {
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #ffffff;
+  border: 0;
+}
+
+#ep-root .db-subtitle { font-size: 13px; color: #f6d3cf; margin-top: 2px; }
+#ep-root .db-subtitle strong { color: #ffffff; }
+
+#ep-root .db-header-logo {
+  display: flex; align-items: center; justify-content: center;
+  background: #ffffff; padding: 4px;
+  border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35), 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+#ep-root .db-header-logo img.ep-wappen { display: block; width: 40px; height: 40px; }
+/* Feuerwehr-Signet (statt Wappen) */
+#ep-root .db-header-logo .fw-signet {
+  width: 40px; height: 40px; border-radius: 50%; background: #ffffff; color: var(--brand-color);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 15px; letter-spacing: .5px; line-height: 1;
+}
+
+#ep-root .db-header-logo a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+#ep-root .db-header-logo a:hover {
+  transform: scale(1.1);
+  opacity: 0.85;
+}
+
+#ep-root .db-header-actions { display: flex; gap: 12px; align-items: center; }
+
+#ep-root .admin-link,
+#ep-root .btn-reload {
+  padding: 8px 14px; border-radius: 6px; text-decoration: none;
+  font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s;
+}
+
+#ep-root .admin-link,
+#ep-root .admin-link:visited { color: #ffffff; background: rgba(255, 255, 255, 0.15); }
+#ep-root .admin-link:hover { background: rgba(255, 255, 255, 0.25); text-decoration: none; }
+
+#ep-root .btn-reload { background: var(--accent-blue); color: #ffffff; border: none; }
+#ep-root .btn-reload:hover { background: var(--brand-color); }
+
+/* Navigation */
+#ep-root .db-nav {
+  background-color: var(--brand-color);
+  display: flex; flex-wrap: wrap; padding: 0 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+#ep-root .db-nav a,
+#ep-root .db-nav a:visited {
+  color: #ffffff; text-decoration: none; padding: 10px 18px;
+  font-size: 13px; font-weight: 600; transition: background 0.2s;
+}
+
+#ep-root .db-nav a:hover { background-color: var(--brand-color-hover); text-decoration: none; }
+
+/* Trenner im Hauptmenü (z. B. zwischen Bereichen und Dienststellen) */
+#ep-root .db-nav .ep-nav-trenner {
+  align-self: stretch; width: 1px; margin: 8px 10px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+#ep-root .db-nav a.aktiv,
+#ep-root .db-nav a.aktiv:visited { background-color: #ffffff; color: var(--brand-color); }
+
+/* ============================================================
+   3. LAYOUT (SIDEBAR + MAIN)
+   ============================================================ */
+#ep-root .layout-wrapper {
+  display: flex; max-width: 1500px; margin: 20px auto;
+  gap: 30px; padding: 0 20px; align-items: flex-start;
+}
+
+#ep-root .db-sidebar {
+  width: 280px; flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #eadfdc; border-radius: 8px;
+  padding: 20px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+#ep-root .db-sidebar h3 {
+  font-family: inherit;
+  color: #7f1010; margin: 0 0 12px 0; padding-bottom: 10px;
+  border-bottom: 2px solid var(--brand-color); font-size: 1.2rem; font-weight: 700;
+}
+
+#ep-root .chapter-btn,
+#ep-root .chapter-btn:visited {
+  display: block; padding: 10px 15px; margin-bottom: 8px;
+  background-color: #f8f1f0; color: var(--brand-color);
+  text-decoration: none; font-weight: bold; border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+#ep-root .chapter-btn:hover {
+  background-color: var(--brand-color); color: #ffffff;
+  transform: translateX(5px); text-decoration: none;
+}
+
+/* Seitenleiste: Kapitel mit eingerückten Themen */
+
+#ep-root .ep-alle-btn,
+#ep-root .ep-alle-btn:visited {
+  display: block; padding: 6px 15px; margin-bottom: 12px;
+  font-size: 12.5px; color: var(--text-muted); text-decoration: none;
+  border: 1px dashed #dccfcb; border-radius: 6px; text-align: center;
+}
+#ep-root .ep-alle-btn:hover { color: var(--brand-color); border-color: var(--brand-color); text-decoration: none; }
+#ep-root .ep-alle-btn.aktiv { color: var(--brand-color); border-style: solid; font-weight: 600; }
+
+#ep-root .chapter-btn { margin-bottom: 4px; }
+#ep-root .chapter-btn.aktiv,
+#ep-root .chapter-btn.aktiv:visited { background-color: var(--brand-color); color: #ffffff; }
+#ep-root .chapter-btn.offen:not(.aktiv) { background-color: #f3dedb; }
+
+/* Kapitel einklappbar: Pfeil links, Themen nur bei aufgeklapptem Kapitel */
+#ep-root .ep-kap-zeile { display: flex; align-items: stretch; gap: 4px; margin-bottom: 4px; }
+#ep-root .ep-kap-zeile .chapter-btn { flex: 1; min-width: 0; margin-bottom: 0; }
+#ep-root .ep-kap-pfeil {
+  flex: 0 0 28px; display: flex; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 6px; cursor: pointer;
+  background: transparent; color: var(--brand-color);
+  transition: background .15s;
+}
+#ep-root .ep-kap-pfeil::before {
+  content: ""; width: 0; height: 0;
+  border-top: 5px solid transparent; border-bottom: 5px solid transparent;
+  border-left: 7px solid currentColor;                  /* ▸ zu */
+  transition: transform .15s ease;
+}
+#ep-root .ep-kapitel.offen > .ep-kap-zeile .ep-kap-pfeil::before { transform: rotate(90deg); }  /* ▾ offen */
+#ep-root .ep-kap-pfeil:hover { background: #f5ecea; }
+#ep-root .ep-kap-pfeil:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
+#ep-root .ep-kapitel:not(.offen) > .ep-themen { display: none; }
+#ep-root .ep-kapitel:not(.offen) { margin-bottom: 0; }
+#ep-root .ep-kapitel > .ep-themen { margin-left: 44px; margin-top: 2px; }
+#ep-root .ep-unsichtbar {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+#ep-root .ep-themen {
+  margin: 0 0 12px 14px;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid #e8d6d2;
+}
+
+#ep-root .topic-btn,
+#ep-root .topic-btn:visited {
+  display: block;
+  padding: 4px 10px; margin: 1px 0;
+  font-size: 12.5px; line-height: 1.35; color: #475569;
+  text-decoration: none; border-radius: 4px;
+  transition: background 0.15s, color 0.15s;
+}
+#ep-root .topic-btn:hover { background: #f5ecea; color: var(--brand-color); text-decoration: none; }
+#ep-root .topic-btn.aktiv,
+#ep-root .topic-btn.aktiv:visited {
+  background: #f8e4e1; color: var(--brand-color); font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--accent-blue);
+}
+
+#ep-root .db-main { flex: 1; min-width: 0; }
+
+/* ============================================================
+   4. SUCHFUNKTION & FILTER
+   ============================================================ */
+#ep-root .search-container {
+  background: #fff; padding: 16px 24px; border-radius: 12px;
+  margin-bottom: 24px; box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  display: flex; gap: 16px; align-items: center; border: 1px solid var(--border-color);
+}
+
+#ep-root .search-input {
+  flex: 1;
+  height: auto;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  border-radius: 6px;
+  border: 1px solid #d9cfcc;
+  background-color: #ffffff;
+  transition: all 0.2s ease;
+}
+
+#ep-root .search-input:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(216, 67, 21, 0.15);
+}
+
+#ep-root select.search-input { cursor: pointer; }
+
+#ep-root .filter-pill {
+  display: inline-block; padding: 5px 15px; background: #7f1010;
+  color: white; border-radius: 20px; margin-bottom: 15px;
+  font-size: 0.9rem; cursor: pointer;
+}
+#ep-root .filter-pill:hover { background: #d9534f; }
+
+/* ============================================================
+   5. PORTAL GRID SYSTEM
+   ============================================================ */
+#ep-root .chapter-block { margin-bottom: 40px; }
+
+#ep-root .section-title {
+  width: 100%; margin: 0 0 15px 0; color: var(--brand-color);
+  font-weight: 700; font-size: 1.3rem; border-bottom: 2px solid var(--brand-color);
+  cursor: pointer; transition: color 0.2s;
+}
+#ep-root .section-title:hover { color: #d84315; }
+
+#ep-root .cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 20px;
+}
+
+#ep-root .card {
+  background: var(--bg-card); border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  border: 1px solid var(--border-color); overflow: hidden;
+}
+
+#ep-root .card-header {
+  background: var(--brand-color); color: #fff;
+  padding: 10px 16px; font-weight: 700; font-size: 14px;
+  cursor: pointer; transition: background 0.2s;
+}
+#ep-root .card-header:hover { background: var(--accent-blue); }
+
+#ep-root .card-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+#ep-root .card-table td { padding: 9px 14px; border-bottom: 1px solid #f1ebe9; }
+#ep-root .card-table tr:last-child td { border-bottom: none; }
+#ep-root .card-table tr:hover { background-color: #f8fafc; }
+
+/* ============================================================
+   6. BADGES & LINKS
+   ============================================================ */
+#ep-root .badge {
+  color: #fff; padding: 4px 8px; border-radius: 6px;
+  font-size: 10px; font-weight: bold; text-align: center; min-width: 38px; display: inline-block;
+  line-height: 1.4;
+}
+
+#ep-root .badge-web { background: #475569; color: #ffffff; border: 1px solid #64748b; }
+#ep-root .badge-pdf { background: #b91c1c; color: #ffffff; border: 1px solid #ef4444; }
+#ep-root .badge-xls { background: #15803d; color: #ffffff; border: 1px solid #22c55e; }
+#ep-root .badge-doc { background: #1d4ed8; color: #ffffff; border: 1px solid #3b82f6; }
+#ep-root .badge-ppt { background: #c2410c; color: #ffffff; border: 1px solid #ea580c; }
+#ep-root .badge-ordner { background: #a16207; color: #ffffff; border: 1px solid #ca8a04; }
+
+/* Einträge ohne Link: sichtbar, aber nicht klickbar */
+#ep-root .doc-link.ep-ohne-link, #ep-root .doc-link.ep-ohne-link:hover { text-decoration: none; color: var(--text-muted); font-weight: 600; cursor: default; }
+#ep-root .doc-link.ep-ohne-link::after { content: " (noch kein Link)"; font-weight: 400; font-style: italic; font-size: 11.5px; }
+
+#ep-root .doc-link,
+#ep-root .doc-link:visited { color: var(--brand-color); text-decoration: none; font-weight: 600; }
+#ep-root .doc-link:hover { text-decoration: underline; color: var(--accent-blue); }
+
+/* ============================================================
+   7. LEERMELDUNG & FOOTER
+   ============================================================ */
+#ep-root .empty-message {
+  padding: 30px; text-align: center; color: #857773;
+  font-style: italic; background: #fff; border-radius: 8px;
+}
+
+#ep-root .db-footer {
+  text-align: center; padding: 20px; font-size: 12px;
+  color: #857773; margin-top: 40px; border-top: 1px solid var(--border-color);
+}
+
+/* ============================================================
+   8. STEUERUNGSLEISTE (für Zeitstrahl-Ansichten)
+   ============================================================ */
+#ep-root .timeline-controls-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(234, 223, 220, 0.8);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+#ep-root .view-switch-container {
+  display: inline-flex;
+  gap: 2px;
+  background: #f5ecea;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid #ede2df;
+  width: fit-content;
+}
+
+#ep-root .view-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #7a5f5a;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+#ep-root .view-btn:hover { color: var(--brand-color); }
+#ep-root .view-btn.active {
+  background: #ffffff;
+  color: var(--brand-color);
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+#ep-root .date-navigator { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+#ep-root .btn-nav,
+#ep-root .btn-today {
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+#ep-root .btn-nav { background-color: #ffffff; border: 1px solid #d9cfcc; color: var(--text-main); }
+#ep-root .btn-nav:hover { border-color: var(--accent-blue); color: var(--accent-blue); background-color: #f8fafc; }
+
+#ep-root .btn-today { background: var(--brand-color); color: #ffffff; border: none; }
+#ep-root .btn-today:hover { background: var(--accent-blue); }
+
+#ep-root .date-input {
+  max-width: 135px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid #d9cfcc;
+}
+
+#ep-root .period-label { font-weight: 700; color: var(--brand-color); font-size: 13.5px; margin-left: 6px; }
+
+#ep-root .search-sort-bar { display: flex; gap: 10px; width: 100%; }
+
+/* ============================================================
+   9. ZEITSTRAHL
+   ============================================================ */
+#ep-root .timeline-wrapper {
+  position: relative;
+  margin: 15px 0 30px 0;
+  padding-left: 20px;
+  width: 100%;
+}
+
+#ep-root .timeline-wrapper::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: linear-gradient(180deg, var(--accent-blue) 0%, rgba(183, 28, 28, 0.25) 100%);
+  border-radius: 2px;
+}
+
+#ep-root .timeline-group-header {
+  position: relative;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--brand-color);
+  background: #fbefed;
+  padding: 3px 10px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 0 8px -20px;
+  border: 1px solid #dccfcb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  z-index: 2;
+}
+
+#ep-root .timeline-group-header::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+}
+
+#ep-root .timeline-card-item { position: relative; margin-bottom: 8px; width: 100%; }
+
+#ep-root .timeline-marker {
+  position: absolute;
+  left: -21px;
+  top: 11px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 2px solid var(--accent-blue);
+  box-shadow: 0 0 0 2px rgba(216, 67, 21, 0.2);
+  transition: all 0.2s ease;
+  z-index: 2;
+}
+
+#ep-root .timeline-card-item:hover .timeline-marker {
+  background-color: var(--accent-blue);
+  transform: scale(1.3);
+  box-shadow: 0 0 0 4px rgba(216, 67, 21, 0.25);
+}
+
+#ep-root .timeline-content {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: all 0.15s ease-in-out;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+#ep-root .timeline-content:hover {
+  border-color: rgba(216, 67, 21, 0.4);
+  box-shadow: 0 4px 12px rgba(183, 28, 28, 0.08);
+  transform: translateX(3px);
+}
+
+#ep-root .timeline-main-row { display: flex; align-items: center; gap: 10px; }
+
+#ep-root .timeline-time-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand-color);
+  background: #f5efed;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#ep-root .timeline-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+
+#ep-root .timeline-title a,
+#ep-root .timeline-title a:visited { color: var(--text-main); text-decoration: none; transition: color 0.15s ease; }
+#ep-root .timeline-title a:hover { color: var(--accent-blue); }
+
+#ep-root .timeline-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+#ep-root .timeline-chapter-tag {
+  font-weight: 700;
+  color: #475569;
+  font-size: 10px;
+  text-transform: uppercase;
+  background: #f8fafc;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+#ep-root .timeline-desc-short {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+#ep-root .badge-micro {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+#ep-root .badge-icon { width: 12px; height: 12px; fill: currentColor; flex-shrink: 0; }
+
+/* ============================================================
+   8a. KLAPPBARE SEITENLEISTE (ep-seitenleiste.js)
+   ============================================================ */
+#ep-root .ep-leiste-knopf {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: inherit; text-align: left;
+}
+#ep-root .ep-leiste-knopf:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 4px; border-radius: 4px; }
+#ep-root .ep-leiste-pfeil {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-light); border: 1px solid var(--border-color);
+  color: var(--brand-color); font-size: 12px; transition: background .15s;
+}
+#ep-root .ep-leiste-pfeil::before { content: "\00ab"; font-size: 15px; line-height: 1; }   /* « zuklappen */
+#ep-root .ep-leiste-knopf:hover .ep-leiste-pfeil { background: #f8e8e5; }
+
+/* Breite Fenster, zugeklappt: schmaler Streifen mit senkrechter Beschriftung */
+#ep-root .db-sidebar { transition: width .2s ease, padding .2s ease; }
+#ep-root .db-sidebar.ep-zu { width: 48px; padding: 12px 0; }
+#ep-root .db-sidebar.ep-zu > :not(h3) { display: none; }
+#ep-root .db-sidebar.ep-zu h3 { border-bottom: 0; margin: 0; padding: 0; }
+#ep-root .db-sidebar.ep-zu .ep-leiste-knopf { flex-direction: column-reverse; justify-content: flex-start; gap: 12px; }
+#ep-root .db-sidebar.ep-zu .ep-leiste-text { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 15px; }
+#ep-root .db-sidebar.ep-zu .ep-leiste-pfeil::before { content: "\00bb"; }                 /* » aufklappen */
+
+/* ============================================================
+   9a. STARTSEITE (index.html) – Kacheln
+   ============================================================ */
+#ep-root .ep-start { max-width: 1500px; margin: 24px auto 40px; padding: 0 20px; }
+
+#ep-root .ep-start-suche {
+  background: #fff; border: 1px solid var(--border-color); border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06); padding: 20px 24px; margin-bottom: 32px;
+}
+#ep-root .ep-start-suche h2 { font-size: 18px; font-weight: 700; color: var(--brand-color); margin: 0 0 4px; }
+#ep-root .ep-start-suche p { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
+#ep-root .ep-start-suche form { display: flex; gap: 12px; }
+#ep-root .ep-start-suche .search-input { font-size: 15px; padding: 10px 14px; }
+#ep-root .ep-start-suche button {
+  flex: 0 0 auto; padding: 10px 22px; border: 0; border-radius: 6px; cursor: pointer;
+  background: var(--brand-color); color: #fff; font-size: 14px; font-weight: 600;
+}
+#ep-root .ep-start-suche button:hover { background: var(--accent-blue); }
+
+#ep-root .ep-gruppe { margin-bottom: 32px; }
+#ep-root .ep-gruppe-titel {
+  display: flex; align-items: baseline; gap: 10px;
+  font-size: 18px; font-weight: 700; color: var(--brand-color);
+  border-bottom: 2px solid var(--brand-color); padding-bottom: 6px; margin: 0 0 16px;
+}
+#ep-root .ep-gruppe-titel span { font-size: 13px; font-weight: 400; color: var(--text-muted); }
+
+#ep-root .ep-kacheln {
+  display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+}
+
+#ep-root a.ep-kachel,
+#ep-root a.ep-kachel:visited {
+  position: relative; display: flex; flex-direction: column; gap: 12px;
+  min-height: 104px; padding: 20px; border-radius: 12px; justify-content: center;
+  background: #fff; border: 1px solid var(--border-color); border-top: 4px solid var(--brand-color);
+  box-shadow: 0 2px 10px rgba(0,0,0,.05);
+  color: var(--text-main); text-decoration: none;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+#ep-root a.ep-kachel:hover,
+#ep-root a.ep-kachel:focus-visible {
+  transform: translateY(-3px); box-shadow: 0 10px 24px rgba(183, 28, 28,.16);
+  border-top-color: var(--accent-blue); text-decoration: none; outline: none;
+}
+#ep-root a.ep-kachel:focus-visible { box-shadow: 0 0 0 3px rgba(216, 67, 21,.35); }
+
+#ep-root .ep-kachel-kopf { display: flex; align-items: center; gap: 14px; }
+#ep-root .ep-kachel-kuerzel {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; border-radius: 12px;
+  background: linear-gradient(135deg, #7f1010 0%, var(--brand-color) 100%);
+  color: #fff; font-size: 16px; font-weight: 700; letter-spacing: .5px;
+}
+#ep-root .ep-kachel-kuerzel.ep-lang { font-size: 13px; letter-spacing: 0; }
+#ep-root .ep-kachel-titel { font-size: 17px; font-weight: 700; color: var(--brand-color); line-height: 1.25; overflow-wrap: anywhere; }
+#ep-root .ep-kachel-untertitel { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; overflow-wrap: anywhere; }
+
+#ep-root .ep-kachel-kapitel { display: flex; flex-wrap: wrap; gap: 6px; }
+#ep-root .ep-kachel-kapitel span {
+  font-size: 11.5px; padding: 3px 8px; border-radius: 999px;
+  background: var(--bg-light); border: 1px solid var(--border-color); color: var(--text-muted);
+}
+
+#ep-root .ep-kachel-fuss {
+  margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12.5px; color: var(--text-muted);
+}
+#ep-root .ep-kachel-fuss strong { color: var(--text-main); }
+#ep-root .ep-neu {
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9;
+}
+#ep-root .ep-pfeil { color: var(--accent-blue); font-weight: 700; transition: transform .15s ease; }
+#ep-root a.ep-kachel:hover .ep-pfeil { transform: translateX(3px); }
+
+/* Sonderkacheln (Suche, Gesamtübersicht) */
+#ep-root a.ep-kachel.ep-kachel-extra { border-top-color: var(--accent-blue); background: var(--bg-light); }
+#ep-root .ep-kachel-extra .ep-kachel-kuerzel { background: var(--accent-blue); }
+
+/* ============================================================
+   10. RESPONSIVE
+   ============================================================ */
+@media (max-width: 1100px) {
+  #ep-root .cards-grid { grid-template-columns: 1fr; }
+  #ep-root .layout-wrapper { flex-direction: column; }
+  #ep-root .db-sidebar { position: relative; top: 0; width: 100%; }
+
+  /* Seitenleiste untereinander: zugeklappt nur eine Zeile, Pfeil nach unten/oben */
+  #ep-root .db-sidebar.ep-zu { width: 100%; padding: 12px 16px; }
+  #ep-root .db-sidebar.ep-zu .ep-leiste-knopf { flex-direction: row; justify-content: space-between; }
+  #ep-root .db-sidebar.ep-zu .ep-leiste-text { writing-mode: horizontal-tb; transform: none; font-size: inherit; }
+  #ep-root .ep-leiste-pfeil::before { content: "\25B2"; font-size: 10px; }               /* ▲ zuklappen */
+  #ep-root .db-sidebar.ep-zu .ep-leiste-pfeil::before { content: "\25BC"; }               /* ▼ aufklappen */
+}
+
+/* Smartphones und schmale Fenster: nichts ragt über den Rand hinaus */
+@media (max-width: 700px) {
+  /* Kopfzeile: Titel oben, Links darunter in voller Breite */
+  #ep-root .db-header { flex-wrap: wrap; gap: 12px; padding: 12px 16px; }
+  #ep-root .db-header-inner { min-width: 0; gap: 12px; }
+  #ep-root .db-header h1 { font-size: 17px; overflow-wrap: anywhere; }
+  #ep-root .db-subtitle { overflow-wrap: anywhere; }
+  #ep-root .db-header-actions { width: 100%; flex-wrap: wrap; gap: 8px; }
+  #ep-root .db-header-actions .admin-link { flex: 1 1 auto; text-align: center; }
+
+  /* Hauptmenü kompakter */
+  #ep-root .db-nav { padding: 0 8px; }
+  #ep-root .db-nav a,
+  #ep-root .db-nav a:visited { padding: 9px 11px; }
+  #ep-root .db-nav .ep-nav-trenner { margin: 8px 4px; }
+
+  /* Inhalt mit 16 px Rand */
+  #ep-root .layout-wrapper { padding: 0 16px; margin: 16px auto; gap: 16px; }
+
+  /* Suchfeld und Sortierung untereinander (überschreibt die feste Breite
+     style="flex: 0 0 220px" am Auswahlfeld in portal.html / suche.html) */
+  #ep-root .search-container { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+  #ep-root .search-input { flex: none !important; width: 100%; font-size: 16px; padding: 8px 12px; }
+
+  /* Karten: lange Titel, Pfade und Stichwörter umbrechen */
+  #ep-root .card-table td { padding: 8px 10px; }
+  #ep-root .doc-link,
+  #ep-root .section-title,
+  #ep-root .card-header,
+  #ep-root .filter-pill { overflow-wrap: anywhere; }
+
+  /* Startseite */
+  #ep-root .ep-start { padding: 0 16px; margin-top: 16px; }
+  #ep-root .ep-start-suche { padding: 14px; margin-bottom: 24px; }
+  #ep-root .ep-start-suche form { flex-direction: column; gap: 10px; }
+  #ep-root a.ep-kachel { min-height: 0; padding: 16px; }
+}
+
+/* ============================================================
+   12. BAHNHÖFE (bahnhof.html)
+   ============================================================ */
+#ep-root .ep-bhf-suche { display: block; width: 100%; margin-bottom: 12px; font-size: 13px; padding: 7px 10px; }
+#ep-root .ep-bhf-leer { font-size: 12.5px; color: var(--text-muted); font-style: italic; padding: 4px 2px; }
+#ep-root .ep-bhf-anzahl { font-weight: 400; font-size: 12px; opacity: .7; }
+#ep-root .chapter-btn:hover .ep-bhf-anzahl { opacity: 1; }
+#ep-root .topic-btn.ep-bhf-eintrag { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#ep-root .ep-bhf-eintrag > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+
+/* RL100-Kürzel */
+#ep-root .ep-rl100 {
+  display: inline-block; font-family: Consolas, 'Courier New', monospace; font-weight: 700;
+  font-size: 12px; line-height: 1.3; letter-spacing: .5px; white-space: nowrap;
+  padding: 1px 6px; border-radius: 4px;
+  background: #f5ecea; color: var(--brand-color); border: 1px solid #e6d3cf;
+}
+#ep-root .ep-rl100-klein { font-size: 10.5px; padding: 0 5px; flex-shrink: 0; }
+#ep-root .ep-rl100-gross { font-size: 17px; padding: 3px 10px; background: var(--brand-color); color: #ffffff; border-color: var(--brand-color); }
+#ep-root .ep-mono { font-family: Consolas, 'Courier New', monospace; }
+
+/* Kopf mit Stammdaten */
+#ep-root .ep-bhf-kopf {
+  background: var(--bg-card); border: 1px solid var(--border-color); border-top: 4px solid var(--brand-color);
+  border-radius: 8px; padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+#ep-root .ep-bhf-titelzeile { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+#ep-root .ep-bhf-titelzeile h2 { font-size: 22px; font-weight: 700; color: var(--brand-color); line-height: 1.2; overflow-wrap: anywhere; }
+#ep-root .ep-bhf-daten { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; }
+#ep-root .ep-bhf-daten dt { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); }
+#ep-root .ep-bhf-daten dd { font-size: 14px; font-weight: 600; }
+#ep-root .ep-bhf-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+#ep-root a.ep-bhf-knopf,
+#ep-root a.ep-bhf-knopf:visited,
+#ep-root button.ep-bhf-knopf {
+  display: inline-block; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  background: #ffffff; color: var(--brand-color); border: 1px solid #e6d3cf;
+}
+#ep-root a.ep-bhf-knopf:hover, #ep-root button.ep-bhf-knopf:hover { border-color: var(--accent-blue); color: var(--accent-blue); text-decoration: none; }
+#ep-root a.ep-bhf-knopf-voll, #ep-root a.ep-bhf-knopf-voll:visited, #ep-root button.ep-bhf-knopf-voll {
+  background: var(--brand-color); color: #ffffff; border-color: var(--brand-color);
+}
+#ep-root a.ep-bhf-knopf-voll:hover, #ep-root button.ep-bhf-knopf-voll:hover { background: var(--accent-blue); border-color: var(--accent-blue); color: #ffffff; }
+
+/* Steuerleiste */
+#ep-root .ep-bhf-steuerung { padding: 12px 18px; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+#ep-root .ep-bhf-steuerung label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+#ep-root .ep-bhf-steuerung select.search-input { flex: 0 0 150px; }
+#ep-root .ep-bhf-stand { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+#ep-root .ep-bhf-warnung { color: #b91c1c; font-style: normal; margin-bottom: 16px; border: 1px solid #fecaca; }
+
+/* Tafeln */
+#ep-root .ep-tafeln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+#ep-root .card-header.ep-ohne-klick { cursor: default; }
+#ep-root .card-header.ep-ohne-klick:hover { background: var(--brand-color); }
+#ep-root .ep-tafel-scroll { max-height: 560px; overflow: auto; }
+#ep-root .ep-tafel { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+#ep-root .ep-tafel th {
+  position: sticky; top: 0; z-index: 1; background: #f5ecea; color: var(--brand-color);
+  text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px;
+  padding: 7px 10px; border-bottom: 1px solid #e8dcd9;
+}
+#ep-root .ep-tafel td { padding: 7px 10px; border-bottom: 1px solid #f1ebe9; vertical-align: top; }
+#ep-root .ep-tafel tbody tr:hover { background: #f8fafc; }
+#ep-root .ep-tafel .ep-zentriert { text-align: center; }
+#ep-root .ep-zeit { white-space: nowrap; }
+#ep-root .ep-zeit span { display: block; }
+#ep-root .ep-soll { font-weight: 700; }
+#ep-root .ep-ist { font-size: 12px; font-weight: 700; }
+#ep-root .ep-zug strong { white-space: nowrap; }
+#ep-root .ep-fern .ep-zug strong { color: #b91c1c; }
+#ep-root .ep-linie {
+  display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; background: var(--bg-light); border: 1px solid var(--border-color); color: var(--text-muted);
+}
+#ep-root .ep-ziel-name { font-weight: 600; }
+#ep-root .ep-via { font-size: 11.5px; color: var(--text-muted); line-height: 1.35; }
+#ep-root .ep-gleis { font-weight: 700; white-space: nowrap; }
+#ep-root .ep-hinweis { display: block; font-size: 11.5px; font-weight: 700; }
+#ep-root .ep-alt { text-decoration: line-through; color: var(--text-muted); font-weight: 400; }
+#ep-root .ep-rot { color: #b91c1c; }
+#ep-root .ep-orange { color: #c2410c; }
+#ep-root .ep-leer { color: #94a3b8; }
+#ep-root tr.ep-ausfall td { background: #fef2f2; }
+#ep-root tr.ep-ausfall .ep-zug strong, #ep-root tr.ep-ausfall .ep-ziel-name { text-decoration: line-through; color: var(--text-muted); }
+#ep-root .ep-tafel-hinweis { padding: 20px; font-size: 13px; color: var(--text-muted); }
+#ep-root .ep-tafel-hinweis p { margin-bottom: 12px; }
+
+/* Karte (etwa eine halbe Bildschirmhöhe) */
+#ep-root .ep-karte-kopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#ep-root .ep-karte-kopf a, #ep-root .ep-karte-kopf a:visited { color: #ffffff; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+#ep-root .ep-karte-kopf a:hover { text-decoration: underline; }
+#ep-root iframe.ep-karte { display: block; width: 100%; height: 50vh; min-height: 320px; border: 0; background: #e9eef3; }
+#ep-root .ep-karte-hinweis { font-size: 11.5px; color: var(--text-muted); padding: 6px 14px; border-top: 1px solid var(--border-color); }
+
+/* Bahnhof: kompakter Kopf, Tafeln auf einen Blick, Abfahrt gelb wie der Aushang */
+#ep-root .ep-bhf-kopf-kompakt { padding: 12px 18px; margin-bottom: 12px; }
+#ep-root .ep-bhf-kopfzeile { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+#ep-root .ep-bhf-kopf-kompakt .ep-bhf-links { margin-top: 0; }
+#ep-root .ep-bhf-kopf-kompakt .ep-bhf-links .ep-bhf-knopf { padding: 4px 10px; font-size: 12px; }
+#ep-root .ep-bhf-kopf-kompakt .ep-bhf-daten { margin-top: 6px; gap: 2px 22px; }
+#ep-root .ep-bhf-kopf-kompakt .ep-bhf-daten > div { display: flex; align-items: baseline; gap: 6px; }
+#ep-root .ep-bhf-kopf-kompakt .ep-bhf-daten dt { font-size: 10.5px; }
+#ep-root .ep-bhf-kopf-kompakt .ep-bhf-daten dd { font-size: 13px; }
+#ep-root .ep-bhf-kopf-kompakt .ep-bhf-hinweis { margin-top: 4px; }
+#ep-root .ep-bhf-kopf-kompakt .ep-bhf-steuerung {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--border-color);
+  background: none; box-shadow: none; border-radius: 0;
+}
+#ep-root .ep-bhf-kopf-kompakt .ep-bhf-steuerung .search-input { padding: 5px 10px; }
+#ep-root .ep-bhf-kopf-kompakt .ep-bhf-steuerung #ep-bhfFilter { flex: 1 1 200px; }
+
+#ep-root .ep-tafeln { gap: 12px; margin-bottom: 12px; }
+#ep-root .ep-tafel-karte .card-header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 16px; padding: 8px 14px; }
+#ep-root .ep-tafel-anzahl { font-size: 12px; font-weight: 400; opacity: .8; }
+#ep-root .ep-tafeln .ep-tafel-scroll { max-height: calc(100vh - 380px); min-height: 280px; }   /* genaue Höhe setzt ep-bahnhoefe.js */
+#ep-root .ep-tafel-fest { table-layout: fixed; font-size: 14px; }
+#ep-root .ep-tafel-fest col.ep-sp-zeit { width: 84px; }
+#ep-root .ep-tafel-fest .ep-ist small { font-size: 11px; }
+#ep-root .ep-ziel-zeile { display: flex; align-items: center; gap: 5px; min-width: 0; }
+#ep-root .ep-ziel-zeile .ep-ziel-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ep-root .ep-ziel-zeile .ep-rl100, #ep-root .ep-ziel-zeile .ep-leer { flex-shrink: 0; }
+#ep-root .ep-tafel-fest col.ep-sp-zug { width: 104px; }
+#ep-root .ep-tafel-fest col.ep-sp-gleis { width: 60px; }
+#ep-root .ep-tafel-fest .ep-gleis { overflow: hidden; text-overflow: ellipsis; }
+#ep-root .ep-tafel-fest .ep-gleis > span { display: block; }
+#ep-root .ep-tafel-fest .ep-gleis-alt { font-size: 11px; }
+#ep-root .ep-tafel-fest .ep-gleis-lang { font-size: 12px; white-space: normal; line-height: 1.2; }
+#ep-root .ep-tafel-fest td { padding: 6px 8px; }
+#ep-root .ep-tafel-fest th { padding: 6px 8px; }
+#ep-root .ep-tafel-fest .ep-gleis { font-size: 16px; }
+#ep-root .ep-tafel-fest .ep-soll { font-size: 15px; }
+#ep-root .ep-einzeilig { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ep-root .ep-tafel-fest .ep-ziel .ep-rl100 { font-size: 10.5px; padding: 0 5px; vertical-align: 1px; }
+#ep-root .ep-tafel-fest .ep-linie { display: table; margin: 2px 0 0; }
+
+/* Abfahrt: gelb wie der Abfahrtsplan am Bahnhof */
+#ep-root .ep-tafel-abfahrt { border-color: #e6c800; }
+#ep-root .ep-tafel-abfahrt .card-header, #ep-root .ep-tafel-abfahrt .card-header:hover { background: #ffd800; color: #1a1a1a; }
+#ep-root .ep-tafel-abfahrt .ep-tafel-scroll { background: #fff6b0; }
+#ep-root .ep-tafel-abfahrt .ep-tafel th { background: #ffe94d; color: #1a1a1a; border-bottom-color: #e6c800; }
+#ep-root .ep-tafel-abfahrt .ep-tafel td { border-bottom-color: #f2df6b; color: #1a1a1a; }
+#ep-root .ep-tafel-abfahrt .ep-tafel tbody tr:hover { background: #fff0a0; }
+#ep-root .ep-tafel-abfahrt .ep-via, #ep-root .ep-tafel-abfahrt .ep-linie { color: #4a4a3a; }
+#ep-root .ep-tafel-abfahrt .ep-linie { background: #fffbe0; border-color: #e6c800; }
+#ep-root .ep-tafel-abfahrt .ep-rl100 { background: #ffffff; }
+#ep-root .ep-tafel-abfahrt tr.ep-ausfall td { background: #ffe3c2; }
+#ep-root .ep-tafel-abfahrt .empty-message { background: transparent; }
+#ep-root .ep-bhf-strecken { margin-top: 16px; }
+
+/* Mehrere Tafeln (tafeln.html) */
+#ep-root [hidden] { display: none !important; }
+#ep-root .layout-wrapper.ep-breit { max-width: 2400px; }
+#ep-root .ep-tf-steuerung { padding: 14px 18px; }
+#ep-root .ep-tf-zeile { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+#ep-root .ep-tf-zeile + .ep-tf-zeile { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); }
+#ep-root .ep-tf-steuerung h2 { margin: 0 auto 0 0; }
+#ep-root .ep-tf-quelle { font-size: 13px; font-weight: 400; color: var(--text-muted); }
+#ep-root .ep-tf-label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+#ep-root .ep-tf-select { flex: 0 0 70px; padding: 5px 8px; }
+#ep-root .ep-tf-auswahl { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 400px; }
+#ep-root .ep-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 4px 3px 10px; border-radius: 999px;
+  background: #f5ecea; border: 1px solid #e6d3cf; font-size: 12.5px; font-weight: 600; color: var(--brand-color);
+}
+#ep-root .ep-chip button { background: none; border: 0; cursor: pointer; color: var(--text-muted); font-size: 15px; width: 20px; line-height: 1; }
+#ep-root .ep-chip button:hover { color: #b91c1c; }
+#ep-root .ep-tf-form { display: flex; gap: 6px; }
+#ep-root .ep-tf-form .search-input { width: 260px; padding: 5px 10px; }
+#ep-root .ep-mehrfach { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); gap: 12px; align-items: start; }
+#ep-root .ep-mehrfach.ep-ansicht-beide { grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); }
+#ep-root .ep-mehrfach > .empty-message { grid-column: 1 / -1; }
+#ep-root .ep-mf-kopf { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+#ep-root .ep-mf-kopf a, #ep-root .ep-mf-kopf a:visited { color: #ffffff; text-decoration: none; font-size: 15px; font-weight: 700; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ep-root .ep-mf-kopf a:hover { text-decoration: underline; }
+#ep-root .ep-mf-kopf .ep-rl100 { background: rgba(255,255,255,.9); }
+#ep-root .ep-mf-kopf button { margin-left: auto; background: none; border: 0; cursor: pointer; color: #ffffff; opacity: .7; font-size: 18px; line-height: 1; }
+#ep-root .ep-mf-kopf button:hover { opacity: 1; }
+#ep-root .ep-mf-art { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; padding: 4px 8px; background: #f5ecea; color: var(--brand-color); }
+#ep-root .ep-mf-tafel.ep-tafel-abfahrt { background: #fff6b0; }
+#ep-root .ep-mf-tafel.ep-tafel-abfahrt .ep-mf-art { background: #ffd800; color: #1a1a1a; }
+#ep-root .ep-mf-tafel.ep-tafel-abfahrt .empty-message { background: transparent; }
+#ep-root .ep-fav-alle { display: block; text-align: center; margin-top: 10px; }
+
+/* Vollbild der Tafeln */
+#ep-root .ep-vb-leiste { display: none; }
+#ep-root.ep-vollbild { position: fixed; inset: 0; z-index: 10000; overflow: hidden; background: #5a0b0b; padding: 0; }
+#ep-root.ep-vollbild .db-header, #ep-root.ep-vollbild .db-nav, #ep-root.ep-vollbild .db-footer,
+#ep-root.ep-vollbild .ep-tf-steuerung, #ep-root.ep-vollbild #ep-ladeinfo { display: none; }
+#ep-root.ep-vollbild .layout-wrapper { max-width: none; margin: 0; padding: 0 8px 8px; height: 100vh; }
+#ep-root.ep-vollbild .db-main { display: flex; flex-direction: column; height: 100%; width: 100%; }
+#ep-root.ep-vollbild .ep-vb-leiste {
+  display: flex; align-items: center; gap: 18px; padding: 6px 4px; color: #ffffff; flex: 0 0 auto;
+}
+#ep-root.ep-vollbild .ep-vb-titel { font-size: 16px; font-weight: 700; margin-right: auto; }
+#ep-root.ep-vollbild .ep-vb-uhr { font-family: Consolas, 'Courier New', monospace; font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+#ep-root.ep-vollbild .ep-vb-leiste .ep-bhf-stand { color: #f6d3cf; }
+#ep-root.ep-vollbild .ep-vb-leiste .ep-bhf-knopf { background: transparent; color: #ffffff; border-color: rgba(255,255,255,.5); }
+#ep-root.ep-vollbild .ep-mehrfach { flex: 1 1 auto; min-height: 0; gap: 8px; align-items: stretch; }
+#ep-root.ep-vollbild .ep-mf-karte { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+#ep-root.ep-vollbild .ep-mf-inhalt { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+#ep-root.ep-vollbild .ep-mf-tafel { flex: 1 1 0; min-height: 0; overflow: hidden; }
+#ep-root.ep-vollbild .ep-mf-kopf { padding: 6px 10px; }
+#ep-root.ep-vollbild .ep-mf-kopf button { display: none; }
+/* kompakte Zeilen im Vollbild: mehr Züge sichtbar */
+#ep-root.ep-vollbild .ep-tafel-fest .ep-via { display: none; }
+#ep-root.ep-vollbild .ep-tafel-fest td { padding: 4px 8px; }
+#ep-root.ep-vollbild .ep-tafel-fest .ep-linie { display: inline-block; margin: 0 0 0 4px; }
+#ep-root.ep-vollbild .ep-tafel-fest col.ep-sp-zug { width: 140px; }
+#ep-root.ep-vollbild .ep-tafel-fest .ep-zeit span { display: inline; }
+#ep-root.ep-vollbild .ep-tafel-fest .ep-zeit .ep-ist { margin-left: 4px; }
+#ep-root.ep-vollbild .ep-tafel-fest col.ep-sp-zeit { width: 112px; }
+#ep-root.ep-vollbild .ep-tafel-fest .ep-zeit .ep-hinweis { display: inline; margin-left: 4px; }
+
+/* Zugkarte (zuege.html) */
+#ep-root .ep-zg-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; }
+#ep-root .ep-zg-form .search-input { width: 220px; padding: 6px 10px; }
+#ep-root .ep-zg-liste { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 8px; }
+#ep-root .ep-zg-eintrag { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: #ffffff; }
+#ep-root .ep-zg-farbe { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+#ep-root .ep-zg-text { flex: 1; min-width: 0; font-size: 13px; }
+#ep-root .ep-zg-text .ep-via { display: inline; }
+#ep-root .ep-zg-text div.ep-via { display: block; }
+#ep-root .ep-zg-eintrag .ep-bhf-knopf { padding: 3px 10px; font-size: 12px; }
+#ep-root .ep-zg-weg { background: none; border: 0; cursor: pointer; font-size: 18px; color: var(--text-muted); }
+#ep-root .ep-zg-weg:hover { color: #b91c1c; }
+#ep-root .ep-zgkarte { height: 65vh; }
+#ep-root .ep-zg-chip { display: inline-block; padding: 0 7px; border: 2px solid; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; background: #ffffff; }
+#ep-root .ep-zg-stern { color: #f59e0b; font-size: 22px; line-height: 22px; text-align: center; text-shadow: 0 0 3px #000, 0 0 2px #000; }
+#ep-root .ep-zg-kreuz { color: #7c3aed; font-size: 16px; line-height: 18px; text-align: center; text-shadow: 0 0 3px #fff, 0 0 2px #fff; }
+#ep-root .ep-zg-pos span { display: inline-block; transform: translate(-50%, -50%); padding: 1px 6px; border-radius: 4px; color: #ffffff; font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 0 0 2px #ffffff, 0 1px 4px rgba(0,0,0,.4); }
+#ep-root .ep-zg-pos { background: none; border: 0; }
+#ep-root tr[data-lat] { cursor: pointer; }
+#ep-root .ep-zug a.ep-zug-link, #ep-root .ep-zug a.ep-zug-link:visited { color: inherit; text-decoration: none; }
+#ep-root .ep-zug a.ep-zug-link:hover { text-decoration: underline; }
+
+/* Zugverbindungen (verbindungen.html) */
+#ep-root .ep-vb-filter { flex-wrap: wrap; gap: 8px; }
+#ep-root .ep-vb-filter .search-input { width: 240px; padding: 6px 10px; }
+#ep-root .ep-vb-schalter { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+#ep-root .ep-vb-zahlen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#ep-root .ep-vb-kachel { display: flex; flex-direction: column; min-width: 110px; padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: #ffffff; }
+#ep-root .ep-vb-kachel strong { font-size: 22px; line-height: 1.2; color: var(--brand-color); }
+#ep-root .ep-vb-kachel strong.ep-rot { color: #b91c1c; }
+#ep-root .ep-vb-kachel strong.ep-orange { color: #c2410c; }
+#ep-root .ep-vb-kachel span { font-size: 12px; color: var(--text-muted); }
+#ep-root .ep-vb-scroll { max-height: 50vh; overflow: auto; }
+#ep-root #ep-vbTreffer.ep-vb-scroll { max-height: 35vh; }
+#ep-root .ep-vb-scroll thead th { position: sticky; top: 0; z-index: 1; }
+#ep-root .ep-vb-tabelle .ep-zg-farbe { display: inline-block; width: 11px; height: 11px; vertical-align: middle; }
+#ep-root th.ep-sortierbar { cursor: pointer; user-select: none; white-space: nowrap; }
+#ep-root th.ep-sortierbar:hover, #ep-root th.ep-sortierbar.aktiv { text-decoration: underline; }
+#ep-root .ep-vb-aktion { white-space: nowrap; }
+#ep-root .ep-vb-aktion .ep-bhf-knopf { padding: 2px 8px; font-size: 12px; margin-left: 4px; }
+#ep-root .card-header #ep-vbArt { width: auto; flex: 0 0 auto; padding: 4px 8px; margin-left: 8px; }
+#ep-root .card-header .ep-vb-schalter { color: inherit; margin-left: 12px; }
+
+/* Bundesland-Filter, Strecken */
+#ep-root .ep-laender { margin-bottom: 10px; font-size: 12.5px; border: 1px solid #d9cfcc; border-radius: 6px; background: #ffffff; }
+#ep-root .ep-laender summary { cursor: pointer; padding: 6px 10px; color: var(--text-muted); list-style-position: inside; }
+#ep-root .ep-laender summary strong { color: var(--brand-color); }
+#ep-root .ep-laender[open] summary { border-bottom: 1px solid var(--border-color); }
+#ep-root .ep-laender-liste { max-height: 260px; overflow: auto; padding: 6px 10px; }
+#ep-root .ep-laender-liste label { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
+#ep-root .ep-laender-liste input { margin: 0; }
+#ep-root button.ep-laender-alle {
+  margin: 0 10px 8px; padding: 3px 10px; font-size: 12px; cursor: pointer;
+  border: 1px dashed #dccfcb; border-radius: 6px; background: #ffffff; color: var(--brand-color);
+}
+#ep-root .ep-bhf-karte { margin-bottom: 16px; }
+#ep-root .ep-str-steuerung { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; }
+#ep-root .ep-str-steuerung .search-input { min-width: 220px; }
+#ep-root .ep-str-check { font-size: 12.5px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+#ep-root .ep-km { white-space: nowrap; }
+#ep-root tr.ep-str-ausser td { color: var(--text-muted); background: #fafafa; }
+#ep-root .ep-quelle { font-size: 11px; color: var(--text-muted); padding: 6px 14px; border-top: 1px solid var(--border-color); }
+#ep-root .ep-bhf-hinweis { margin-top: 10px; font-size: 12.5px; color: #92400e; }
+
+/* Bahnhöfe: große Suche, Aufklapper, Favoriten */
+#ep-root .ep-bhf-suche-gross {
+  background: var(--bg-card); border: 1px solid var(--border-color); border-top: 4px solid var(--brand-color);
+  border-radius: 8px; padding: 20px 22px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+#ep-root .ep-bhf-suche-gross h2 { font-size: 18px; font-weight: 700; color: var(--brand-color); margin-bottom: 2px; }
+#ep-root .ep-bhf-suche-gross p { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
+#ep-root .ep-bhf-suchzeile { display: flex; align-items: center; gap: 14px; }
+#ep-root .ep-bhf-suchzeile .search-input { font-size: 15px; padding: 10px 14px; }
+#ep-root details.ep-aufklapp > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+#ep-root details.ep-aufklapp > summary::-webkit-details-marker { display: none; }
+#ep-root details.ep-aufklapp > summary::before { content: "\25B8"; font-size: 12px; transition: transform .15s; }
+#ep-root details.ep-aufklapp[open] > summary::before { transform: rotate(90deg); }
+#ep-root th.ep-fav-spalte, #ep-root td.ep-fav-spalte { width: 30px; padding-right: 0; text-align: center; }
+#ep-root button.ep-fav-stern {
+  background: none; border: 0; cursor: pointer; font-size: 18px; line-height: 1; padding: 0 2px; color: #94a3b8;
+}
+#ep-root button.ep-fav-stern:hover { color: #f59e0b; }
+#ep-root button.ep-fav-stern.an { color: #f59e0b; }
+#ep-root .ep-bhf-titelzeile button.ep-fav-stern { font-size: 26px; }
+
+#ep-root .ep-favoriten {
+  width: 250px; flex-shrink: 0; background: rgba(255, 255, 255, 0.85); border: 1px solid #eadfdc; border-radius: 8px;
+  padding: 18px 16px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); position: sticky; top: 12px;
+}
+#ep-root .ep-favoriten h3 {
+  color: #7f1010; margin: 0 0 8px 0; padding-bottom: 8px; border-bottom: 2px solid var(--brand-color);
+  font-size: 1.1rem; font-weight: 700;
+}
+#ep-root .ep-favoriten h3 { color: #b45309; }
+#ep-root .ep-fav-zahl { font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; }
+#ep-root .ep-fav-hinweis { font-size: 12px; color: #b91c1c; margin-bottom: 6px; }
+#ep-root .ep-fav-liste { list-style: none; }
+#ep-root .ep-fav-liste li { display: flex; align-items: center; gap: 4px; border-radius: 6px; }
+#ep-root .ep-fav-liste li.aktiv { background: #f8e4e1; box-shadow: inset 3px 0 0 var(--accent-blue); }
+#ep-root .ep-fav-liste li:hover { background: #f5ecea; }
+#ep-root .ep-fav-liste a, #ep-root .ep-fav-liste a:visited {
+  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 6px 6px; font-size: 13px; font-weight: 600; color: var(--brand-color); text-decoration: none;
+}
+#ep-root .ep-fav-liste a span:first-child { overflow-wrap: anywhere; }
+#ep-root .ep-fav-aktionen { display: flex; opacity: .35; transition: opacity .15s; }
+#ep-root .ep-fav-liste li:hover .ep-fav-aktionen, #ep-root .ep-fav-aktionen:focus-within { opacity: 1; }
+#ep-root .ep-fav-aktionen button {
+  background: none; border: 0; cursor: pointer; color: var(--text-muted); font-size: 10px; width: 18px; height: 22px; padding: 0;
+}
+#ep-root .ep-fav-aktionen button:hover:not(:disabled) { color: var(--brand-color); }
+#ep-root .ep-fav-aktionen button:disabled { opacity: .3; cursor: default; }
+#ep-root .ep-fav-aktionen .ep-fav-weg { font-size: 16px; }
+#ep-root .ep-fav-aktionen .ep-fav-weg:hover { color: #b91c1c !important; }
+#ep-root .ep-fav-fuss { font-size: 11px; color: var(--text-muted); margin-top: 10px; }
+
+/* Streckenkarte (strecke.html) */
+#ep-root a.ep-str-link, #ep-root a.ep-str-link:visited { font-weight: 700; }
+#ep-root .ep-str-formulare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; padding: 14px 16px; }
+#ep-root .ep-str-form label { display: block; font-size: 12.5px; font-weight: 700; color: var(--brand-color); margin-bottom: 6px; }
+#ep-root .ep-str-zeile { display: flex; gap: 8px; }
+#ep-root .ep-str-zeile .search-input { min-width: 0; }
+#ep-root .ep-str-zeile .ep-str-nr { flex: 0 0 140px; }
+#ep-root .ep-str-zeile .ep-str-kmfeld { flex: 1 1 auto; }
+#ep-root .ep-str-form .ep-via { margin-top: 4px; }
+#ep-root #ep-strErgebnisPunkt:not(:empty) { border-top: 1px solid var(--border-color); padding: 12px 16px; }
+#ep-root .ep-str-ergebnis-kopf { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+#ep-root .ep-str-treffer { margin: 0; padding-left: 20px; }
+#ep-root .ep-str-treffer li { padding: 6px 0; border-bottom: 1px solid #f1ebe9; font-size: 13.5px; }
+#ep-root .ep-str-treffer li:last-child { border-bottom: 0; }
+#ep-root .ep-str-best .ep-str-km { background: #fde68a; padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+#ep-root .ep-str-km { font-family: Consolas, 'Courier New', monospace; }
+#ep-root .ep-strkarte { height: 62vh; min-height: 360px; border-radius: 8px 8px 0 0; }
+#ep-root .ep-strkarte * { box-sizing: content-box; }   /* Leaflet erwartet content-box */
+#ep-root .ep-str-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 14px 16px; border-bottom: 1px solid var(--border-color); }
+#ep-root .ep-str-kopf h2 { font-size: 20px; color: var(--brand-color); }
+#ep-root .ep-str-kopf span { font-weight: 600; }
+#ep-root tr.ep-str-aktiv td { background: #fff7d6; }
+#ep-root .ep-str-liste .topic-btn strong { color: var(--brand-color); margin-right: 4px; }
+#ep-root .ep-str-liste { max-height: 70vh; overflow: auto; }
+#ep-root .leaflet-container a { color: var(--brand-color); }
+#ep-root .leaflet-container img { max-width: none; }
+/* #ep-root setzt margin/padding auf 0 – für Leaflet wiederherstellen */
+#ep-root .leaflet-top .leaflet-control { margin-top: 10px; }
+#ep-root .leaflet-left .leaflet-control { margin-left: 10px; }
+#ep-root .leaflet-right .leaflet-control { margin-right: 10px; }
+#ep-root .leaflet-bottom .leaflet-control { margin-bottom: 10px; }
+#ep-root .leaflet-bottom .leaflet-control-attribution { margin: 0; padding: 0 5px; }
+#ep-root .leaflet-control-scale-line { padding: 2px 5px 1px; }
+#ep-root .leaflet-control-layers-expanded { padding: 6px 10px 6px 6px; }
+#ep-root .leaflet-control-layers-selector { margin-top: 2px; margin-right: 4px; }
+#ep-root .leaflet-tooltip { padding: 4px 7px; font-size: 12px; }
+#ep-root .leaflet-control-zoom a { box-sizing: content-box; }
+#ep-root .ep-tafel a.ep-rl100, #ep-root .ep-tafel a.ep-rl100:visited { text-decoration: none; }
+
+@media (max-width: 1100px) {
+  #ep-root .ep-tafeln { grid-template-columns: 1fr; }
+  #ep-root #ep-bhfInhalt { width: 100%; }
+  #ep-root #ep-strInhalt { width: 100%; }
+  #ep-root .ep-favoriten { width: 100%; position: static; order: -1; }
+  #ep-root .ep-mehrfach, #ep-root .ep-mehrfach.ep-ansicht-beide { grid-template-columns: 1fr; }
+  #ep-root .ep-breit > .db-main { width: 100%; }
+  #ep-root .ep-tf-steuerung h2 { flex: 1 1 100%; }
+  #ep-root .ep-tf-form { flex: 1 1 100%; }
+  #ep-root .ep-tf-form .search-input { width: auto; flex: 1; min-width: 0; }
+  #ep-root .ep-tf-form { min-width: 0; }
+  #ep-root .ep-zg-form .search-input { width: auto; flex: 1 1 100%; }
+  #ep-root .ep-vb-filter .search-input { width: auto; flex: 1 1 100%; }
+  #ep-root .ep-vb-kachel { min-width: 0; flex: 1 1 40%; }
+  #ep-root .layout-wrapper > .db-sidebar { order: -2; }
+  #ep-root .ep-fav-aktionen { opacity: 1; }
+  #ep-root .ep-str-formulare { grid-template-columns: 1fr; }   /* Spaltenlayout: Inhalt nicht breiter als das Fenster */
+}
+@media (max-width: 700px) {
+  #ep-root .ep-bhf-kopf { padding: 14px 16px; }
+  #ep-root .ep-bhf-titelzeile h2 { font-size: 19px; }
+  #ep-root .ep-bhf-steuerung select.search-input { flex: none; }
+  #ep-root .ep-bhf-suchzeile { flex-direction: column; align-items: stretch; gap: 8px; }
+  #ep-root .ep-bhf-suche-gross { padding: 14px; }
+  #ep-root .ep-tafel th, #ep-root .ep-tafel td { padding: 6px 7px; }
+  #ep-root .ep-via { display: none; }
+  #ep-root iframe.ep-karte { height: 60vh; }
+  #ep-root .ep-tafel { font-size: 12px; }
+  #ep-root .ep-tafel th { font-size: 10.5px; letter-spacing: 0; }
+  #ep-root .ep-linie { display: table; margin: 2px 0 0; }
+  #ep-root .ep-ziel { overflow-wrap: anywhere; }
+}
+
+/* ============================================================
+   11. OPTIONAL: SHAREPOINT-RAHMEN AUF DIESER SEITE AUSBLENDEN
+   ------------------------------------------------------------
+   Gibt dem Portal die volle Breite (Schnellstart links und
+   Seitentitel ausblenden). Zum Aktivieren die Kommentarzeichen
+   vor und nach dem Block darunter entfernen.
+   Wirkt nur auf Seiten, auf denen das Portal eingebunden ist.
+   ============================================================ */
+/*
+#sideNavBox { display: none; }
+#contentBox { margin-left: 20px; margin-right: 20px; min-width: 0; }
+#pageTitle  { display: none; }
+*/
+
+/* =====================================================================
+   13. Bereich Bahn (bahn.html, Leiste auf den Unterseiten, Karten-Vollbild)
+   ===================================================================== */
+#ep-root .ep-bahn-leiste {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  padding: 6px 24px; background: #f6eae7; border-bottom: 1px solid var(--border-color);
+}
+#ep-root .ep-bahn-leiste a,
+#ep-root .ep-bahn-leiste a:visited {
+  color: var(--brand-color); text-decoration: none; font-size: 14px; font-weight: 600;
+  padding: 5px 12px; border-radius: 6px;
+}
+#ep-root .ep-bahn-leiste a:hover { background: #ffffff; text-decoration: none; }
+#ep-root .ep-bahn-leiste a.aktiv,
+#ep-root .ep-bahn-leiste a.aktiv:visited { background: var(--brand-color); color: #ffffff; }
+#ep-root .ep-bahn-leiste a.ep-bahn-start { font-weight: 700; margin-right: 6px; border-right: 1px solid var(--border-color); border-radius: 6px 0 0 6px; }
+
+#ep-root .ep-bahn { max-width: 1500px; margin: 0 auto; }
+#ep-root .ep-bahn-favoriten { display: flex; flex-wrap: wrap; gap: 8px; }
+#ep-root a.ep-bahn-fav,
+#ep-root a.ep-bahn-fav:visited {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+  background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px;
+  color: var(--brand-color); font-weight: 600; text-decoration: none;
+}
+#ep-root a.ep-bahn-fav:hover { border-color: var(--brand-color); }
+#ep-root a.ep-bahn-fav-alle { background: var(--brand-color); color: #ffffff; border-color: var(--brand-color); }
+#ep-root a.ep-bahn-fav-alle:visited { color: #ffffff; }
+
+/* Karten-Vollbild: Knopf in der Karte, Abschnitt füllt den Bildschirm */
+#ep-root .ep-karte-vollknopf a { font-size: 18px; line-height: 30px; width: 30px; height: 30px; text-align: center; cursor: pointer; }
+#ep-root .ep-karte-voll {
+  position: fixed !important; inset: 0; z-index: 10000; margin: 0 !important; border-radius: 0 !important;
+  display: flex; flex-direction: column; background: #ffffff; padding: 0 !important; max-width: none !important; width: auto !important;
+}
+#ep-root .ep-karte-voll .ep-strkarte,
+#ep-root .ep-karte-voll .leaflet-container { flex: 1 1 auto; height: auto !important; min-height: 0; border-radius: 0; }
+#ep-root .ep-karte-voll .ep-quelle { flex: 0 0 auto; padding: 4px 10px; }
+@media (max-width:1100px) {
+  #ep-root .ep-bahn-leiste { padding: 6px 8px; }
+  #ep-root .ep-bahn-leiste a, #ep-root .ep-bahn-leiste a:visited { padding: 5px 8px; font-size: 13px; }
+}
+
+/* Zugverbindungen: CSV-Bedienung im Kopf der Übersicht */
+#ep-root .ep-vb-kopf { flex-wrap: wrap; gap: 8px; }
+#ep-root .ep-vb-ladeinfo { font-size: 13px; color: #f0dcd8; }
+#ep-root .ep-vb-csv { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #ffffff; }
+#ep-root .ep-vb-csv .ep-bhf-knopf { padding: 4px 10px; font-size: 13px; }
+#ep-root .ep-vb-csv select.search-input { width: auto; padding: 3px 6px; font-size: 13px; }
+#ep-root .ep-vb-csv .ep-vb-schalter { color: #ffffff; margin: 0; }
+#ep-root .ep-vb-relevanz { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 700; background: #e5e7eb; color: #374151; }
+#ep-root .ep-vb-relevanz.mittel { background: #fde68a; color: #92400e; }
+#ep-root .ep-vb-relevanz.hoch { background: #fecaca; color: #991b1b; }
+#ep-root.ep-vb-ziehen { outline: 4px dashed var(--brand-color); outline-offset: -8px; }
+
+/* ============================================================
+   14. WARNLAGE (warnungen.html, NINA-Schnittstelle des BBK)
+   ============================================================ */
+#ep-root .ep-wn-abschnitt { margin-bottom: 28px; }
+#ep-root .ep-wn .ep-bhf-suche-gross p { margin: 8px 0 0; }
+#ep-root .ep-wn-hinweis { margin-top: 10px; padding: 10px 14px; border-radius: 6px; font-size: 13px; }
+#ep-root .ep-wn-hinweis[hidden], #ep-root .ep-wn-diagnose[hidden] { display: none; }
+#ep-root .ep-wn-diagnose { margin-top: 10px; padding: 10px 14px; border-radius: 6px; font-size: 12.5px; line-height: 1.5; background: var(--bg-light); border: 1px solid var(--border-color); overflow-wrap: anywhere; }
+#ep-root .ep-wn-diagnose ul { margin: 6px 0; padding-left: 18px; }
+#ep-root #ep-wnBundesweit > .ep-wn-hinweis { margin: 0; border-radius: 0; background: #fffbeb; color: #92400e; border-bottom: 1px solid #fde68a; }
+#ep-root .ep-wn-treffer { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-left: 8px; }
+
+/* Regionen */
+#ep-root .ep-wn-region-auswahl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+#ep-root .ep-wn-region-schalter {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 14px; cursor: pointer;
+  font-size: 12.5px; font-weight: 600; color: var(--text-muted); background: #ffffff; border: 1px solid #e6d3cf;
+}
+#ep-root .ep-wn-region-schalter.aktiv { color: var(--brand-color); border-color: var(--brand-color); background: #f8e4e1; }
+#ep-root .ep-wn-regionen { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+#ep-root .ep-wn-region-kopf {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  background: var(--brand-color); color: #ffffff; padding: 9px 14px; font-weight: 700; font-size: 14px;
+}
+#ep-root .ep-wn-zahl { min-width: 24px; padding: 1px 8px; border-radius: 12px; text-align: center; font-size: 12px; background: #ffffff; color: var(--brand-color); }
+#ep-root .ep-wn-leer { padding: 14px; font-size: 13px; color: var(--text-muted); }
+#ep-root .ep-wn-ok { color: #166534; font-weight: 600; }
+#ep-root .ep-wn-fehlertext { color: #b91c1c; }
+
+/* Listen */
+#ep-root .ep-wn-liste { list-style: none; margin: 0; padding: 0; }
+#ep-root .ep-wn-zeile + .ep-wn-zeile { border-top: 1px solid #f1ebe9; }
+#ep-root .ep-wn-eintrag {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 4px 10px; width: 100%;
+  padding: 9px 14px; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; font-size: 13px; color: var(--text-main);
+}
+#ep-root .ep-wn-eintrag:hover { background: #fbf1ef; }
+#ep-root .ep-wn-eintrag:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+#ep-root .ep-wn-titel { min-width: 0; overflow-wrap: anywhere; }
+#ep-root .ep-wn-meta { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+#ep-root .ep-wn-entwarnung .ep-wn-titel { color: #166534; }
+#ep-root .ep-wn-mehr { padding: 10px 14px; border-top: 1px solid var(--border-color); text-align: center; }
+
+/* Schweregrad */
+#ep-root .ep-wn-schwere {
+  display: inline-block; min-width: 64px; padding: 2px 6px; border-radius: 4px; text-align: center;
+  font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; background: #e5e7eb; color: #374151;
+}
+#ep-root .ep-wn-schwere.extrem, #ep-root .ep-wn-zahl.extrem { background: #6b21a8; color: #ffffff; }
+#ep-root .ep-wn-schwere.hoch, #ep-root .ep-wn-zahl.hoch { background: #b91c1c; color: #ffffff; }
+#ep-root .ep-wn-schwere.mittel, #ep-root .ep-wn-zahl.mittel { background: #ea580c; color: #ffffff; }
+#ep-root .ep-wn-schwere.gering, #ep-root .ep-wn-zahl.gering { background: #fde68a; color: #78350f; }
+#ep-root .ep-wn-schwere.entwarnung { background: #dcfce7; color: #166534; }
+
+/* Filter Bundesweit */
+#ep-root .ep-wn-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+#ep-root .ep-wn-quellen { display: flex; flex-wrap: wrap; gap: 6px; }
+#ep-root .ep-wn-quelle {
+  padding: 5px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  background: #ffffff; color: var(--brand-color); border: 1px solid #e6d3cf;
+}
+#ep-root .ep-wn-quelle.aktiv { background: var(--brand-color); color: #ffffff; border-color: var(--brand-color); }
+#ep-root .ep-wn-quelle.fehler { border-style: dashed; color: #b91c1c; }
+#ep-root .ep-wn-quelle-zahl { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: rgba(0,0,0,.08); font-size: 11px; }
+#ep-root .ep-wn-select { flex: 0 0 170px; }
+#ep-root .ep-wn-suche { flex: 1 1 220px; }
+
+/* Detailansicht */
+#ep-root .ep-wn-detail { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; }
+#ep-root .ep-wn-detail[hidden] { display: none; }
+#ep-root .ep-wn-detail-hintergrund { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); }
+#ep-root .ep-wn-detail-box { position: relative; width: 100%; max-width: 820px; padding: 22px 24px 0; overflow: visible; }
+#ep-root .ep-wn-detail-zu {
+  position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 6px; cursor: pointer;
+  border: 1px solid #e6d3cf; background: #ffffff; color: var(--brand-color); font-size: 15px;
+}
+#ep-root .ep-wn-detail-kopf { padding-right: 40px; }
+#ep-root .ep-wn-detail-kopf h3 { margin: 8px 0 0; font-size: 18px; line-height: 1.35; color: var(--brand-color); }
+#ep-root .ep-wn-daten { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 14px 0 4px; }
+#ep-root .ep-wn-daten dt { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); }
+#ep-root .ep-wn-daten dd { margin: 0; font-size: 13.5px; font-weight: 600; }
+#ep-root .ep-wn-detail-box h4 { margin: 16px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .4px; color: var(--text-muted); }
+#ep-root .ep-wn-text { margin: 0; font-size: 14px; line-height: 1.5; }
+#ep-root .ep-wn-gebiete { margin: 0; font-size: 13px; line-height: 1.5; }
+#ep-root .ep-wn-karte { height: 320px; margin: 16px -24px 0; border-top: 1px solid var(--border-color); }
+#ep-root .ep-wn-detail-box > div > .ep-quelle { margin: 0 -24px; }
+body.ep-wn-offen { overflow: hidden; }
+@media (max-width: 700px) {
+  #ep-root .ep-wn-eintrag { grid-template-columns: auto 1fr; }
+  #ep-root .ep-wn-meta { grid-column: 2; white-space: normal; }
+  #ep-root .ep-wn-detail { padding: 0; }
+  #ep-root .ep-wn-detail-box { min-height: 100%; border-radius: 0; padding: 18px 16px 0; }
+  #ep-root .ep-wn-karte, #ep-root .ep-wn-detail-box > div > .ep-quelle { margin-left: -16px; margin-right: -16px; }
+}
+
+/* ============================================================
+   15. LAGEBILD (lagebild.html: Autobahn, PEGELONLINE, NINA)
+   ============================================================ */
+#ep-root .ep-lb-statusleiste { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#ep-root .ep-lb-status { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; border: 1px solid #e6d3cf; color: var(--text-muted); background: #ffffff; }
+#ep-root .ep-lb-status.ok { color: #166534; border-color: #86efac; background: #f0fdf4; }
+#ep-root .ep-lb-status.teil { color: #92400e; border-color: #fde68a; background: #fffbeb; }
+#ep-root .ep-lb-status.fehler { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+#ep-root .ep-lb .ep-wn-hinweis { margin: 0 0 12px; }
+
+/* Warnlage kompakt */
+#ep-root .ep-lb-nina-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+#ep-root a.ep-lb-nina, #ep-root a.ep-lb-nina:visited { display: block; padding: 12px 14px; color: var(--text-main); text-decoration: none; }
+#ep-root a.ep-lb-nina:hover { border-color: var(--accent-blue); }
+#ep-root .ep-lb-nina-name { font-size: 13px; font-weight: 700; color: var(--brand-color); }
+#ep-root .ep-lb-nina-zahl { font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+#ep-root .ep-lb-nina-schwere { font-size: 12px; min-height: 20px; }
+
+/* Autobahn */
+#ep-root .ep-lb-meldung > summary { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 4px 10px; padding: 9px 14px; cursor: pointer; font-size: 13px; list-style: none; }
+#ep-root .ep-lb-meldung > summary::-webkit-details-marker { display: none; }
+#ep-root .ep-lb-meldung > summary:hover { background: #fbf1ef; }
+#ep-root .ep-lb-art { display: inline-block; min-width: 64px; padding: 2px 6px; border-radius: 4px; text-align: center; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; background: #fde68a; color: #78350f; }
+#ep-root .ep-lb-art.sperrung { background: #b91c1c; color: #ffffff; }
+#ep-root .ep-lb-art.baustelle { background: #ffedd5; color: #9a3412; }
+/* Hochwasser Rheinland-Pfalz */
+#ep-root .ep-lb-hw-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+#ep-root .ep-lb-hw-gebiet { padding: 10px 12px; border-left: 6px solid #999999; }
+#ep-root .ep-lb-hw-name { font-size: 13px; font-weight: 700; color: var(--brand-color); }
+#ep-root .ep-lb-hw-stufe { font-size: 12.5px; margin-top: 2px; }
+#ep-root .ep-lb-hw-punkt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; border: 1px solid rgba(0,0,0,.2); }
+#ep-root .ep-lb-richtung { display: block; font-size: 12px; color: var(--text-muted); }
+#ep-root .ep-lb-text { padding: 0 14px 10px; font-size: 12.5px; color: var(--text-main); white-space: normal; overflow-wrap: anywhere; }
+#ep-root .ep-lb-weitere > summary { padding: 9px 14px; border-top: 1px solid var(--border-color); text-align: center; cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--brand-color); }
+
+/* Pegel */
+#ep-root .ep-lb-pegel { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 16px; }
+#ep-root .ep-lb-scroll { overflow-x: auto; max-height: 440px; overflow-y: auto; }
+#ep-root .ep-lb-tabelle th { padding: 7px 10px; font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-align: left; border-bottom: 1px solid var(--border-color); background: var(--bg-light); position: sticky; top: 0; }
+#ep-root .ep-lb-tabelle td { padding: 6px 10px; white-space: nowrap; }
+#ep-root .ep-lb-tabelle .r { text-align: right; font-variant-numeric: tabular-nums; }
+#ep-root .ep-lb-tabelle tr.hoch td { background: #fef2f2; color: #991b1b; }
+#ep-root .ep-lb-trend { font-size: 12px; color: var(--text-muted); }
+#ep-root .ep-lb-trend.steigt { color: #b45309; font-weight: 600; }
+@media (max-width: 700px) {
+  #ep-root .ep-lb-pegel { grid-template-columns: minmax(0, 1fr); }
+  #ep-root .ep-lb-meldung > summary { grid-template-columns: auto 1fr; }
+  #ep-root .ep-lb-meldung > summary .ep-wn-meta { grid-column: 2; }
+}
+
+/* ============================================================
+   16. NACHRICHTEN (nachrichten.html, Tagesschau-API)
+   ============================================================ */
+#ep-root .ep-nr .ep-wn-abschnitt:has(> .ep-nr-eilkasten[hidden]) { display: none; }
+#ep-root .ep-nr-eilkasten[hidden] { display: none; }
+#ep-root .ep-nr-eilkasten { border: 2px solid #b91c1c; }
+#ep-root .ep-nr-zeile { padding: 10px 14px; }
+#ep-root .ep-nr-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 2px; }
+#ep-root .ep-nr-dach { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+#ep-root .ep-nr-eil { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; background: #b91c1c; color: #ffffff; }
+#ep-root .ep-nr-titel { font-size: 14px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+#ep-root .ep-nr-titel a { color: var(--brand-color); text-decoration: none; }
+#ep-root .ep-nr-titel a:hover, #ep-root .ep-nr-titel a:focus { text-decoration: underline; }
+#ep-root .ep-nr-satz { margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--text-color, #1f2937); }
+#ep-root .ep-nr .ep-wn-meta { display: block; margin-top: 4px; white-space: normal; }
+#ep-root .ep-nr-mehr { margin: 10px 14px 14px; }
+#ep-root #ep-nrBund > .ep-wn-hinweis { margin: 0; border-radius: 0; }
+
+   17. WETTER (wetter.html, DWD-Schnittstelle der WarnWetter-App)
+   ============================================================ */
+#ep-root .ep-wt-deutschland { margin-top: 10px; font-size: 13px; color: var(--text-muted); }
+#ep-root .ep-wt-deutschland .ep-wn-schwere { min-width: 0; margin-right: 2px; }
+#ep-root .ep-wt-orte { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+#ep-root .ep-wt-karte { display: flex; flex-direction: column; }
+#ep-root .ep-wt-warn { border-bottom: 1px solid var(--border-color); }
+#ep-root .ep-wt-keine { padding: 8px 14px; font-size: 12.5px; }
+#ep-root .ep-wt-jetzt { display: flex; align-items: center; gap: 12px; padding: 12px 14px 6px; }
+#ep-root .ep-wt-sym { font-size: 34px; line-height: 1; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+#ep-root .ep-wt-sym.klein { font-size: 18px; }
+#ep-root .ep-wt-temp { font-size: 34px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--brand-color); }
+#ep-root .ep-wt-lage { display: flex; flex-direction: column; font-size: 12.5px; color: var(--text-muted); }
+#ep-root .ep-wt-lage b { font-size: 13.5px; color: var(--text-main); }
+#ep-root .ep-wt-stunden { display: flex; gap: 4px; padding: 4px 10px 10px; overflow-x: auto; }
+#ep-root .ep-wt-std { flex: 1 0 44px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border-radius: 6px; background: var(--bg-light); font-size: 12px; }
+#ep-root .ep-wt-std-zeit { font-size: 11px; color: var(--text-muted); }
+#ep-root .ep-wt-tage { width: 100%; border-top: 1px solid var(--border-color); }
+#ep-root .ep-wt-tage td { padding: 4px 10px; }
+#ep-root .ep-wt-tage th { position: static; }
+#ep-root .ep-wt-station { margin-top: auto; padding: 6px 14px; font-size: 11px; color: var(--text-muted); border-top: 1px solid #f1ebe9; }
+@media (max-width: 700px) {
+  #ep-root .ep-wt-orte { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ============================================================
+   18. REISEWARNUNGEN (reisewarnungen.html, Auswärtiges Amt)
+   ============================================================ */
+#ep-root .ep-rw-zahlen { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; }
+#ep-root .ep-rw-zahl, #ep-root .ep-rw-land {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 14px; margin: 0;
+  font: inherit; text-align: left; color: var(--text-main); cursor: pointer;
+}
+#ep-root .ep-rw-zahl:hover, #ep-root button.ep-rw-land:hover { border-color: var(--accent-blue); }
+#ep-root .ep-rw-zahl-wert { font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--brand-color); }
+#ep-root .ep-rw-zahl-wert.extrem { color: #6b21a8; }
+#ep-root .ep-rw-zahl-wert.hoch { color: #b91c1c; }
+#ep-root .ep-rw-zahl-wert.mittel { color: #c2410c; }
+#ep-root .ep-rw-zahl-wert.gering { color: #92400e; }
+#ep-root .ep-rw-zahl-name { font-size: 12.5px; color: var(--text-muted); }
+#ep-root .ep-rw-merkliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+#ep-root .ep-rw-voll { grid-column: 1 / -1; }
+#ep-root .ep-rw-land { border-left: 4px solid #e6d3cf; }
+#ep-root .ep-rw-land.stufe-warnung { border-left-color: #6b21a8; }
+#ep-root .ep-rw-land.stufe-teil { border-left-color: #b91c1c; }
+#ep-root .ep-rw-land.stufe-lage { border-left-color: #ea580c; }
+#ep-root .ep-rw-land.stufe-lageteil { border-left-color: #f59e0b; }
+#ep-root .ep-rw-land-name { font-size: 14px; font-weight: 700; color: var(--brand-color); }
+#ep-root .ep-rw-stufe { min-width: 104px; }
+#ep-root .ep-rw-untertitel { display: block; font-size: 12px; color: var(--text-muted); }
+#ep-root #ep-rwListe > .ep-wn-hinweis { margin: 0; border-radius: 0; background: #fffbeb; color: #92400e; border-bottom: 1px solid #fde68a; }
+#ep-root .ep-rw-text { margin-top: 12px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+#ep-root .ep-rw-text h4 { margin: 18px 0 6px; font-size: 15px; color: var(--brand-color); text-transform: none; letter-spacing: 0; }
+#ep-root .ep-rw-text h5 { margin: 14px 0 4px; font-size: 14px; }
+#ep-root .ep-rw-text p { margin: 0 0 8px; }
+#ep-root .ep-rw-text ul, #ep-root .ep-rw-text ol { margin: 0 0 8px; padding-left: 22px; }
+#ep-root .ep-rw-text table { border-collapse: collapse; margin: 0 0 8px; }
+#ep-root .ep-rw-text td, #ep-root .ep-rw-text th { border: 1px solid var(--border-color); padding: 4px 8px; vertical-align: top; }
+#ep-root .ep-rw-quelle { margin: 16px -24px 0; padding: 10px 24px; font-size: 12px; color: var(--text-muted); background: var(--bg-light); border-top: 1px solid var(--border-color); }
+@media (max-width: 700px) {
+  #ep-root .ep-rw-quelle { margin-left: -16px; margin-right: -16px; padding: 10px 16px; }
+  #ep-root .ep-rw-stufe { min-width: 0; }
+}
+
+/* ============================================================
+   99. HINWEIS "GESTALTUNG NICHT GELADEN"
+   Der Hinweis steht in jeder Seite direkt nach <body> und wird
+   nur ausgeblendet, wenn dieses Stylesheet geladen wurde.
+   ============================================================ */
+.ep-css-fehlt { display: none !important; }
+
+/* ============================================================
+   EINSATZKARTE (karte.html, ep-karte.js)
+   ============================================================ */
+#ep-root .ep-kt-rahmen { overflow: hidden; padding: 0; }
+#ep-root .ep-kt-karte { height: 72vh; min-height: 420px; width: 100%; }
+#ep-root .ep-kt-symbol span {
+  display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%;
+  color: #ffffff; font-size: 10px; font-weight: 800; border: 2px solid #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,.4);
+}
+#ep-root .ep-kt-farbe { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+#ep-root .ep-kt-info { display: inline-block; margin-right: 14px; font-size: 12.5px; color: var(--text-muted); }
+#ep-root .ep-kt-tags { margin-top: 4px; font-size: 12px; border-collapse: collapse; }
+#ep-root .ep-kt-tags td { padding: 1px 8px 1px 0; vertical-align: top; }
+#ep-root .ep-kt-tags td:first-child { color: var(--text-muted); }
+#ep-root .ep-kt-osm { margin-top: 6px; font-size: 11.5px; }
+#ep-root .leaflet-control-layers { font-size: 12.5px; line-height: 1.6; }
+@media (max-width: 700px) { #ep-root .ep-kt-karte { height: 65vh; min-height: 320px; } }

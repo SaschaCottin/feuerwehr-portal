@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal</title>
+  <!--
+    Einsatzportal – STARTSEITE mit Kacheln (Aufruf per Doppelklick bzw. file://)
+    Die Kacheln entsprechen dem Hauptmenü und werden aus den Daten erzeugt.
+    Im selben Ordner benötigt:
+      index.html           (diese Datei, Startseite)
+      portal.html          (Einsatzportal)
+      suche.html           (Globale Suche)
+      ep-sp-listen.js      (lädt Datenbank.js bzw. auf SharePoint die Listen)
+      Datenbank.js         (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js)
+      Daten_*.js           (je Datenbank eine Datei, vom Redaktionswerkzeug erzeugt)
+      ep-menue.js          (erzeugt das Hauptmenü aus den Daten)
+      style-sp.css         (Stylesheet, identisch zur SharePoint-Fassung)
+
+  -->
+
+  <link rel="stylesheet" href="style-sp.css">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // Workaround (Edge): Links auf portal.html (nur anderes ?d=) per Neuladen statt Navigation
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a.protocol !== 'file:') return;
+    // Seitenleisten-Links (#) und Skript-Links nicht abfangen
+    var roh = a.getAttribute('href') || '';
+    if (roh.charAt(0) === '#' || /^javascript:/i.test(roh)) return;
+
+    function dateiname(p) {
+      try { p = decodeURIComponent(p); } catch (x) {}
+      return p.split('/').pop().toLowerCase();
+    }
+    if (dateiname(a.pathname) !== dateiname(location.pathname)) return;
+
+    e.preventDefault();
+    try {
+      history.replaceState(null, '', location.pathname + a.search + a.hash);
+      location.reload();
+    } catch (err) {
+      location.href = a.href;
+    }
+  }, true);
+  </script>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js"></script>
+  <script src="ep-menue.js"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <div class="fw-signet" aria-label="Startseite">112</div>
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle">Einsatzportal<span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <main class="ep-start">
+
+    <section class="ep-start-suche" aria-label="Suche">
+      <h2>Was suchen Sie?</h2>
+      <p id="ep-startInfo">Durchsucht alle Datenbanken des Einsatzportals.</p>
+      <form action="suche.html" method="get" role="search">
+        <input type="search" name="q" class="search-input" autocomplete="off"
+               placeholder="Stichwort, Dokument oder Kapitel ..." aria-label="Suchbegriff">
+        <button type="submit">Suchen</button>
+      </form>
+    </section>
+
+    <div id="ep-kachelBereich">
+      <div class="empty-message">Startseite wird geladen …</div>
+    </div>
+
+  </main>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> &ndash; Lage- und Informationsseiten
+  </footer>
+
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // =====================================================================
+    // KONFIGURATION
+    // Die Kacheln entsprechen dem Hauptmenü (navData aus ep-menue.js).
+    // Hier wird nur festgelegt, wie sie beschriftet werden.
+    // =====================================================================
+    var EP_PORTALSEITE = 'portal.html';
+    var EP_SUCHSEITE   = 'suche.html';
+
+    // Überschrift je Datenbank (Name wie in window.epDaten)
+    var GRUPPEN_TITEL = {
+        'Einsatzportal': 'Dienststellen',
+        'Navigator':     'Fachbereiche'
+    };
+
+    // Ausgeschriebene Namen unter dem Kacheltitel
+    var LANGNAMEN = {
+        'BPOLD KO':   'Bundespolizeidirektion Koblenz',
+        'BPOLI TR':   'Bundespolizeiinspektion Trier',
+        'BPOLI KL':   'Bundespolizeiinspektion Kaiserslautern',
+        'BPOLI KS':   'Bundespolizeiinspektion Kassel',
+        'BPOLI SB':   'Bundespolizeiinspektion Saarbrücken',
+        'BPOLI F':    'Bundespolizeiinspektion Frankfurt am Main',
+        'BPOLI KB F': 'Bundespolizeiinspektion Kriminalitätsbekämpfung Frankfurt am Main',
+        'BPOLI DBBK': 'Bundespolizeiinspektion Deutsche Bundesbank',
+        'LEZ':        'Lage- und Einsatzzentrale',
+        'Grundsatz':  'Grundsatz',
+        'Technik':    'Technik'
+    };
+
+    // Kürzel im Quadrat links; ohne Angabe: Dienststellenkürzel bzw. die ersten Buchstaben
+    var KUERZEL = {
+        'Grundsatz': 'GS',
+        'Technik':   'TE'
+    };
+
+    // Zusätzliche Kacheln am Ende (neben Menüpunkten wie „Globale Suche“)
+    // (Globale Suche und Gesamtübersicht kommen bereits aus dem Hauptmenü)
+    var ZUSATZ_KACHELN = [];
+
+    var MAX_KAPITEL = 0;      // so viele Kapitel werden je Kachel angezeigt (0 = keine)
+    var ZEIGE_FUSS  = false;  // true = Anzahl Einträge/Kapitel und "neu"-Hinweis unten in der Kachel
+    var ZEIGE_WEITERE = false; // true = Gruppe "Weitere Seiten" (Globale Suche, Gesamtübersicht) anzeigen
+    // Diese Seiten erscheinen immer als eigene Kachel (auch wenn ZEIGE_WEITERE = false)
+    var IMMER_ZEIGEN = {
+        'bahn.html': { kuerzel: 'BAHN', untertitel: 'Bahnhöfe, Tafeln, Strecken, Zugkarte und Zugverbindungen' },
+        'warnungen.html': { kuerzel: 'WARN', untertitel: 'NINA für Koblenz und Umgebung: MoWaS, KATWARN, BIWAPP, Unwetter, Hochwasser' },
+        'lagebild.html': { kuerzel: 'LAGE', untertitel: 'Pegel und Hochwasser (auch Ahr, Wied, Nette), Autobahn-Sperrungen und Baustellen, Strahlung' },
+        'karte.html': { kuerzel: 'KARTE', untertitel: 'Radar, Blitze und Unwetter des DWD, Feuerwachen, Krankenhäuser, Löschwasser und Hydranten' },
+        'nachrichten.html': { kuerzel: 'NEWS', untertitel: 'tagesschau: Eilmeldungen, Rheinland-Pfalz und bundesweit' },
+        'wetter.html': { kuerzel: 'DWD', untertitel: 'Unwetterwarnungen und Vorhersage für Koblenz, Neuwied, Mayen, Ahrweiler, Montabaur, Simmern' },
+        'reisewarnungen.html': { kuerzel: 'REISE', untertitel: 'Reise- und Sicherheitshinweise des Auswärtigen Amts für alle Länder' }
+    };
+
+    // =====================================================================
+
+    function $(id) { return document.getElementById(id); }
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function ohneHtml(s) { return String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim(); }
+    function decodeSafe(s) { try { return decodeURIComponent(s); } catch (x) { return s; } }
+    function kurzform(w) { return String(w || '').trim().replace(/^(BPOLI|BPOLD)\s*/i, '').replace(/\s+/g, ''); }
+
+    // Link wie im Portal: portal.html?d=BPOLI%20TR -> portal.html?d=TR
+    function zielUrl(url) {
+        var m = String(url || '').match(/^portal\.html\?d=(.*)$/i);
+        if (m) return EP_PORTALSEITE + '?d=' + encodeURIComponent(kurzform(decodeSafe(m[1])));
+        if (/^suche\.html?$/i.test(url)) return EP_SUCHSEITE;
+        return url || '#';
+    }
+
+    // Wert der Spalte "hauptmenue" aus dem Menülink ermitteln
+    function menueWert(item) {
+        if (item.wert) return item.wert;
+        var m = String(item.url || '').match(/\?d=(.*)$/);
+        return m ? decodeSafe(m[1]) : '';
+    }
+
+    function kuerzelVon(wert, text) {
+        if (KUERZEL[wert]) return KUERZEL[wert];
+        if (/^(BPOLI|BPOLD)\s/i.test(wert)) return kurzform(wert).toUpperCase();
+        var t = ohneHtml(text || wert);
+        return (t.length <= 4 ? t : t.substring(0, 2)).toUpperCase();
+    }
+
+    // Statistik je Menüwert: Anzahl Einträge, neue Einträge, häufigste Kapitel
+    function sammleStatistik() {
+        var stat = {}, quellen = window.epDaten || {};
+        Object.keys(quellen).forEach(function (q) {
+            (quellen[q].daten || []).forEach(function (item) {
+                if (!(item.anzeigetext || '').trim()) return;
+                String(item.hauptmenue || '').split(/\s*[,;|]\s*/).forEach(function (w) {
+                    var k = kurzform(w).toUpperCase();
+                    if (!k) return;
+                    var s = stat[k] || (stat[k] = { anzahl: 0, neu: 0, kapitel: {} });
+                    s.anzahl++;
+                    if (/^neu$/i.test(String(item.aenderung || '').trim())) s.neu++;
+                    var kap = (item.kapitel || '').trim() || 'Allgemein';
+                    s.kapitel[kap] = (s.kapitel[kap] || 0) + 1;
+                });
+            });
+        });
+        return stat;
+    }
+
+    function kachelHtml(k) {
+        var html = '<a class="ep-kachel' + (k.extra ? ' ep-kachel-extra' : '') + '" href="' + esc(k.url) + '">'
+                 + '<div class="ep-kachel-kopf">'
+                 + '<div class="ep-kachel-kuerzel' + (String(k.kuerzel).length > 3 ? ' ep-lang' : '') +
+                   '" aria-hidden="true">' + esc(k.kuerzel) + '</div>'
+                 + '<div><div class="ep-kachel-titel">' + esc(k.titel) + '</div>'
+                 + (k.untertitel ? '<div class="ep-kachel-untertitel">' + esc(k.untertitel) + '</div>' : '')
+                 + '</div></div>';
+        if (k.kapitel && k.kapitel.length) {
+            html += '<div class="ep-kachel-kapitel">' + k.kapitel.map(function (kap) {
+                return '<span>' + esc(kap) + '</span>';
+            }).join('') + '</div>';
+        }
+        if (ZEIGE_FUSS) {
+            html += '<div class="ep-kachel-fuss"><span>' + (k.fuss || '') + '</span>'
+                  + (k.neu ? '<span class="ep-neu">' + k.neu + ' neu</span>' : '')
+                  + '<span class="ep-pfeil" aria-hidden="true">&rarr;</span></div>';
+        }
+        return html + '</a>';
+    }
+
+    function start() {
+        // Hauptmenü wie auf den anderen Seiten; "Startseite" markieren
+        if (typeof renderNav === 'function') {
+            renderNav('ep-mainNav');
+            var links = $('ep-mainNav').getElementsByTagName('a');
+            for (var i = 0; i < links.length; i++) {
+                var href = links[i].getAttribute('href') || '';
+                links[i].setAttribute('href', zielUrl(href));
+                if (/^index\.html?$/i.test(href)) links[i].className += ' aktiv';
+            }
+        }
+
+        var nav = Array.isArray(window.navData) ? window.navData : [];
+        var stat = sammleStatistik();
+
+        // Menü in Blöcke zerlegen (Trenner = neuer Block), Startseite selbst auslassen
+        var bloecke = [[]];
+        nav.forEach(function (item) {
+            if (item.trenner) { bloecke.push([]); return; }
+            if (/^index\.html?$/i.test(item.url || '')) return;
+            bloecke[bloecke.length - 1].push(item);
+        });
+        bloecke = bloecke.filter(function (b) { return b.length; });
+
+        var gruppen = [], weitere = [];
+        bloecke.forEach(function (b) {
+            var quelle = b[0].quelle;
+            var eineQuelle = quelle && b.every(function (i) { return i.quelle === quelle; });
+            var datenKacheln = b.filter(function (i) { return /\?d=/.test(i.url || ''); });
+
+            if (!datenKacheln.length) {          // z. B. "Globale Suche"
+                b.forEach(function (i) { weitere.push(i); });
+                return;
+            }
+            var titel = eineQuelle
+                ? (GRUPPEN_TITEL[quelle] || ((window.epDaten || {})[quelle] || {}).titel || quelle)
+                : 'Bereiche';
+            gruppen.push({ titel: titel, eintraege: b });
+        });
+
+        var html = '';
+        gruppen.forEach(function (g) {
+            var kacheln = g.eintraege.map(function (item) {
+                var wert = menueWert(item);
+                if (!/\?d=/.test(item.url || '')) {
+                    return { titel: ohneHtml(item.text), url: zielUrl(item.url), kuerzel: kuerzelVon('', item.text), extra: true };
+                }
+                var s = stat[kurzform(wert).toUpperCase()] || { anzahl: 0, neu: 0, kapitel: {} };
+                var kap = Object.keys(s.kapitel).sort(function (a, b) {
+                    return (s.kapitel[b] - s.kapitel[a]) || a.localeCompare(b, 'de');
+                });
+                var gezeigt = kap.slice(0, MAX_KAPITEL);
+                if (MAX_KAPITEL > 0 && kap.length > MAX_KAPITEL) gezeigt.push('+' + (kap.length - MAX_KAPITEL) + ' weitere');
+                return {
+                    titel: ohneHtml(item.text),
+                    untertitel: LANGNAMEN[wert] || '',
+                    url: zielUrl(item.url),
+                    kuerzel: kuerzelVon(wert, item.text),
+                    kapitel: gezeigt,
+                    neu: s.neu,
+                    fuss: '<strong>' + s.anzahl + '</strong> ' + (s.anzahl === 1 ? 'Eintrag' : 'Einträge') +
+                          ' &middot; ' + kap.length + ' ' + (kap.length === 1 ? 'Kapitel' : 'Kapitel')
+                };
+            });
+            html += '<section class="ep-gruppe"><h2 class="ep-gruppe-titel">' + esc(g.titel) +
+                    ' <span>' + kacheln.length + '</span></h2>' +
+                    '<div class="ep-kacheln">' + kacheln.map(kachelHtml).join('') + '</div></section>';
+        });
+
+        // Weitere Seiten: Menüpunkte ohne Datenbezug + Zusatzkacheln
+        var immer = [];
+        weitere.forEach(function (i) {
+            var z = IMMER_ZEIGEN[String(i.url || '').toLowerCase()];
+            if (z) immer.push({ titel: ohneHtml(i.text), url: zielUrl(i.url), extra: true, kuerzel: z.kuerzel || kuerzelVon('', i.text), untertitel: z.untertitel || '' });
+        });
+        var extra = weitere.map(function (i) {
+            var istSuche = /^suche\.html?$/i.test(i.url || '');
+            var istGesamt = /^portal\.html$/i.test(i.url || '');
+            var z = IMMER_ZEIGEN[String(i.url || '').toLowerCase()];
+            if (z) return { titel: ohneHtml(i.text), url: zielUrl(i.url), extra: true, kuerzel: z.kuerzel, untertitel: z.untertitel || '' };
+            return {
+                titel: ohneHtml(i.text), url: zielUrl(i.url), extra: true,
+                kuerzel: istSuche ? '?' : istGesamt ? 'ALLE' : kuerzelVon('', i.text),
+                untertitel: istSuche ? 'In allen Datenbanken gleichzeitig suchen'
+                          : istGesamt ? 'Alle Einträge aller Dienststellen und Bereiche' : ''
+            };
+        }).concat(ZUSATZ_KACHELN.map(function (z) {
+            return { titel: z.text, url: z.url, extra: true, kuerzel: z.kuerzel || kuerzelVon('', z.text), untertitel: z.untertitel || '' };
+        }));
+        if (!ZEIGE_WEITERE) extra = immer;
+        if (extra.length) {
+            html += '<section class="ep-gruppe"><h2 class="ep-gruppe-titel">' + esc(gruppen.length ? 'Weitere Seiten' : 'Lage') + '</h2>' +
+                    '<div class="ep-kacheln">' + extra.map(kachelHtml).join('') + '</div></section>';
+        }
+
+        $('ep-kachelBereich').innerHTML = html ||
+            '<div class="empty-message">Fehler: Es wurden keine Menüeinträge gefunden (Datenbank.js bzw. ep-sp-listen.js / ep-menue.js prüfen; Fehlersuche: #diagnose an die Adresse anhängen).</div>';
+
+        // Hinweis über dem Suchfeld: Umfang und Stand der Daten
+        var q = window.epDaten || {}, gesamt = 0, staende = [];
+        Object.keys(q).forEach(function (k) {
+            gesamt += (q[k].daten || []).length;
+            if (q[k].stand && staende.indexOf(q[k].stand) === -1) staende.push(q[k].stand);
+        });
+        if (gesamt) {
+            $('ep-startInfo').textContent = 'Durchsucht ' + gesamt + ' Einträge aus ' + Object.keys(q).length +
+                ' Datenbanken' + (staende.length ? ' (Stand: ' + staende.join(', ') + ')' : '') + '.';
+        }
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal - Lagebild</title>
+  <!--
+    Einsatzportal – LAGEBILD VERKEHR & GEWÄSSER (Doppelklick-Fassung und SharePoint)
+    Live aus offenen Schnittstellen des Bundes (bund.dev), ohne API-Schlüssel:
+    Verkehrsmeldungen und Sperrungen der Autobahn GmbH, Wasserstände aus PEGELONLINE (WSV)
+    und die Anzahl aktueller Warnungen aus NINA (Details auf warnungen.html).
+    Autobahnen, Gewässer und Schnittstellenadressen: Konfiguration oben in ep-lagebild.js.
+    Fällt eine Quelle aus (Firewall, Proxy, CORS), zeigt nur ihr Abschnitt einen Hinweis.
+    Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-lagebild.js, style-sp.css
+  -->
+
+  <link rel="stylesheet" href="style-sp.css">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js oder ep-lagebild.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js"></script>
+  <script src="ep-menue.js"></script>
+  <!-- Lagebild: Seite (ep-lagebild.js) -->
+  <script src="ep-lagebild.js"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <div class="fw-signet" aria-label="Startseite">112</div>
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle">Einsatzportal<span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper ep-breit">
+    <main class="db-main ep-wn ep-lb">
+
+      <section class="ep-bhf-suche-gross">
+        <div class="ep-tf-zeile">
+          <h2>Lagebild Verkehr &amp; Gewässer</h2>
+          <span class="ep-bhf-stand" id="ep-lbStand"></span>
+          <button type="button" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-lbNeuLaden">Aktualisieren</button>
+          <a class="ep-bhf-knopf" href="warnungen.html">Warnlage</a>
+        </div>
+        <p>Meldungen, Sperrungen und Baustellen auf den Autobahnen im Umkreis, Wasserstände an Rhein, Mosel und Lahn,
+          Hochwasserlage und Landespegel in Rheinland-Pfalz (Ahr, Wied, Nette), Strahlungsmesswerte
+          sowie die Zahl aktueller Warnungen des Bevölkerungsschutzes &ndash; live aus offenen Schnittstellen.
+          Die Seite lädt sich alle 5 Minuten neu. Eine Meldung anklicken für den Volltext.</p>
+        <div class="ep-lb-statusleiste" id="ep-lbStatus" aria-live="polite"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Warnlage kompakt</h2>
+        <div id="ep-lbNinaHinweis"></div>
+        <div class="ep-lb-nina-raster" id="ep-lbNina"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Autobahnen</h2>
+        <div id="ep-lbAutobahnHinweis"></div>
+        <div class="ep-wn-regionen" id="ep-lbAutobahn"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Pegel</h2>
+        <div id="ep-lbPegelHinweis"></div>
+        <div class="ep-lb-pegel" id="ep-lbPegel"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Hochwasser Rheinland-Pfalz</h2>
+        <div id="ep-lbHwRlpHinweis"></div>
+        <div id="ep-lbHwRlp"><div class="ep-wn-leer">Wird geladen …</div></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Strahlung (Gamma-Ortsdosisleistung)</h2>
+        <div id="ep-lbOdlHinweis"></div>
+        <div id="ep-lbOdl"><div class="ep-wn-leer">Wird geladen …</div></div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Daten: Autobahn GmbH des Bundes, Wasserstraßen- und Schifffahrtsverwaltung des Bundes (PEGELONLINE), Landesamt für Umwelt Rheinland-Pfalz (Hochwassermeldedienst), Bundesamt für Strahlenschutz (ODL), BBK (NINA), ohne Gewähr.
+  </footer>
+
+</div>
+
+</body>
+</html>

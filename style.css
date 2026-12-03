@@ -1,0 +1,605 @@
+/* ============================================================
+   1. ZENTRALE VARIABLEN & RESET
+   ============================================================ */
+:root {
+  --brand-color: #1f4e79;
+  --brand-color-hover: #173c5e;
+  --accent-blue: #2e75b6;
+  --bg-body: #f4f6f9;
+  --bg-card: #ffffff;
+  --text-main: #2c3e50;
+  --border-color: #e1e6ed;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--bg-body);
+  color: var(--text-main);
+  line-height: 1.5;
+}
+
+html { scroll-behavior: smooth; }
+
+/* ============================================================
+   2. HEADER & NAVIGATION
+   ============================================================ */
+.db-header {
+  background: linear-gradient(135deg, #163e63 0%, var(--brand-color) 100%);
+  color: #ffffff;
+  padding: 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+}
+
+.db-header-inner { display: flex; align-items: center; gap: 16px; }
+
+.db-header h1 { font-size: 20px; font-weight: 700; color: #ffffff; }
+
+.db-subtitle { font-size: 13px; color: #c0d8f0; margin-top: 2px; }
+.db-subtitle strong { color: #ffffff; }
+
+.db-header-logo {
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.1); padding: 8px;
+  border-radius: 50%; box-shadow: 0 0 12px rgba(46, 117, 182, 0.6);
+}
+
+.db-header-actions { display: flex; gap: 12px; align-items: center; }
+
+.admin-link, .btn-reload {
+  padding: 8px 14px; border-radius: 6px; text-decoration: none;
+  font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s;
+}
+
+.admin-link { color: #ffffff; background: rgba(255, 255, 255, 0.15); }
+.admin-link:hover { background: rgba(255, 255, 255, 0.25); }
+
+.btn-reload { background: var(--accent-blue); color: #ffffff; border: none; }
+.btn-reload:hover { background: var(--brand-color); }
+
+/* Navigation */
+.db-nav {
+  background-color: var(--brand-color);
+  display: flex; flex-wrap: wrap; padding: 0 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.db-nav a {
+  color: #ffffff; text-decoration: none; padding: 10px 18px;
+  font-size: 13px; font-weight: 600; transition: background 0.2s;
+}
+
+.db-nav a:hover { background-color: var(--brand-color-hover); }
+
+.db-nav a.aktiv { background-color: #ffffff; color: var(--brand-color); }
+
+/* ============================================================
+   3. LAYOUT (SIDEBAR + MAIN)
+   ============================================================ */
+.layout-wrapper {
+  display: flex; max-width: 1500px; margin: 20px auto;
+  gap: 30px; padding: 0 20px; align-items: flex-start;
+}
+
+.db-sidebar {
+  width: 280px; flex-shrink: 0; position: sticky; top: 20px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #dbe4ee; border-radius: 8px;
+  padding: 20px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.db-sidebar h3 {
+  color: #1b365d; margin-top: 0; padding-bottom: 10px;
+  border-bottom: 2px solid var(--brand-color); font-size: 1.2rem;
+}
+
+.chapter-btn {
+  display: block; padding: 10px 15px; margin-bottom: 8px;
+  background-color: #f4f7f9; color: var(--brand-color);
+  text-decoration: none; font-weight: bold; border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.chapter-btn:hover { background-color: var(--brand-color); color: #ffffff; transform: translateX(5px); }
+
+.db-main { flex: 1; min-width: 0; }
+
+/* ============================================================
+   4. SUCHFUNKTION & FILTER
+   ============================================================ */
+.search-container {
+  background: #fff; padding: 16px 24px; border-radius: 12px;
+  margin-bottom: 24px; box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  display: flex; gap: 16px; align-items: center; border: 1px solid var(--border-color);
+}
+
+.search-input {
+  flex: 1; padding: 10px 16px; border: 1px solid #b0b8cc;
+  border-radius: 6px; font-size: 13px;
+}
+
+.search-input:focus { outline: none; border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(46,117,182,.15); }
+
+.filter-pill {
+  display: inline-block; padding: 5px 15px; background: #1b365d;
+  color: white; border-radius: 20px; margin-bottom: 15px;
+  font-size: 0.9rem; cursor: pointer;
+}
+.filter-pill:hover { background: #d9534f; }
+
+/* ============================================================
+   5. PORTAL GRID SYSTEM (Die Lösung für das Kacheln-Problem)
+   ============================================================ */
+.chapter-block { margin-bottom: 40px; }
+
+.section-title {
+  width: 100%; margin: 0 0 15px 0; color: var(--brand-color);
+  font-weight: 700; font-size: 1.3rem; border-bottom: 2px solid var(--brand-color);
+  cursor: pointer; transition: color 0.2s;
+}
+.section-title:hover { color: #00bfff; }
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: var(--bg-card); border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  border: 1px solid var(--border-color); overflow: hidden;
+}
+
+.card-header {
+  background: var(--brand-color); color: #fff;
+  padding: 10px 16px; font-weight: 700; font-size: 14px;
+  cursor: pointer; transition: background 0.2s;
+}
+.card-header:hover { background: var(--accent-blue); }
+
+.card-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.card-table td { padding: 9px 14px; border-bottom: 1px solid #eef1f6; }
+.card-table tr:last-child td { border-bottom: none; }
+.card-table tr:hover { background-color: #f8fafc; }
+
+/* ============================================================
+   6. BADGES & LINKS
+   ============================================================ */
+.badge {
+  color: #fff; padding: 4px 8px; border-radius: 6px;
+  font-size: 10px; font-weight: bold; text-align: center; min-width: 38px; display: inline-block;
+}
+
+
+
+.doc-link { color: var(--brand-color); text-decoration: none; font-weight: 600; }
+.doc-link:hover { text-decoration: underline; color: var(--accent-blue); }
+
+/* ============================================================
+   7. TIMELINE & FOOTER
+   ============================================================ */
+.timeline-wrapper {
+  position: relative; margin: 30px auto; max-width: 900px;
+  padding-left: 40px; border-left: 4px solid var(--brand-color);
+}
+
+.timeline-item {
+  position: relative; margin-bottom: 25px; background: #ffffff;
+  padding: 18px 22px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.08);
+  border-left: 6px solid #0055ff; transition: transform 0.2s;
+}
+.timeline-item:hover { transform: translateX(4px); }
+
+.timeline-badge-date {
+  display: inline-block; background-color: var(--brand-color); color: #ffffff;
+  font-size: 0.8rem; font-weight: 700; padding: 3px 10px;
+  border-radius: 4px; margin-bottom: 8px;
+}
+
+.empty-message { padding: 30px; text-align: center; color: #7a8599; font-style: italic; background: #fff; border-radius: 8px; }
+
+.db-footer {
+  text-align: center; padding: 20px; font-size: 12px;
+  color: #7a8599; margin-top: 40px; border-top: 1px solid var(--border-color);
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .cards-grid { grid-template-columns: 1fr; }
+  .layout-wrapper { flex-direction: column; }
+  .db-sidebar { position: relative; width: 100%; }
+}
+select.search-input {
+    cursor: pointer;
+    background-color: #ffffff;
+}
+/* ============================================================
+   GLOBAL & ROOT VARIABLES
+   ============================================================ */
+:root {
+  --brand-color: #1f4e79;      /* Hauptfarbe / Dunkelblau */
+  --accent-blue: #2e75b6;      /* Akzentblau */
+  --text-main: #1e293b;        /* Haupttextfarbe */
+  --text-muted: #64748b;       /* Sekundäre Textfarbe */
+  --bg-light: #f8fafc;         /* Leichtes Grau für Hintergründe */
+  --border-color: #e2e8f0;     /* Standard Rahmenfarbe */
+}
+
+/* Universeller Box-Sizing Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+/* ============================================================
+   8. MODERNES REDESIGN: STEUERUNGSLEISTE (CONTROL CARD)
+   ============================================================ */
+.timeline-controls-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(220, 228, 238, 0.8);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+/* 1. Segmentierter View Switcher (Pill-Design) */
+.view-switch-container {
+  display: inline-flex;
+  gap: 2px;
+  background: #eef3f8;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid #e1e8f0;
+  width: fit-content;
+}
+
+.view-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5a6e85;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.view-btn:hover {
+  color: var(--brand-color);
+}
+
+.view-btn.active {
+  background: #ffffff;
+  color: var(--brand-color);
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+/* 2. Datums-Navigator */
+.date-navigator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-nav, .btn-today {
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-nav {
+  background-color: #ffffff;
+  border: 1px solid #d0d7de;
+  color: var(--text-main);
+}
+
+.btn-nav:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  background-color: #f8fafc;
+}
+
+.btn-today {
+  background: var(--brand-color);
+  color: #ffffff;
+  border: none;
+}
+
+.btn-today:hover {
+  background: var(--accent-blue);
+}
+
+.date-input {
+  max-width: 135px;
+  padding: 4px 8px !important;
+  font-size: 12px !important;
+  border-radius: 6px;
+  border: 1px solid #d0d7de;
+}
+
+.period-label {
+  font-weight: 700;
+  color: var(--brand-color);
+  font-size: 13.5px;
+  margin-left: 6px;
+}
+
+/* 3. Such- & Sortierzeile */
+.search-sort-bar {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.search-input {
+  flex: 1;
+  padding: 6px 12px !important;
+  font-size: 12.5px !important;
+  border-radius: 6px;
+  border: 1px solid #d0d7de;
+  transition: all 0.2s ease;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(46, 117, 182, 0.15);
+}
+
+
+/* ============================================================
+   9. KOMPAKTER HIGH-TECH ZEITSTRAHL (VOLLBREITEN-LAYOUT)
+   ============================================================ */
+.timeline-wrapper {
+  position: relative;
+  margin: 15px 0 30px 0;
+  padding-left: 20px;
+  width: 100%;
+}
+
+/* Vertikale Zeitlinie mit Farbverlauf */
+.timeline-wrapper::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: linear-gradient(180deg, var(--accent-blue) 0%, rgba(31, 78, 121, 0.25) 100%);
+  border-radius: 2px;
+}
+
+/* Datumsgruppen-Header (Kompakte Datums-Badge) */
+.timeline-group-header {
+  position: relative;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--brand-color);
+  background: #edf4fa;
+  padding: 3px 10px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 0 8px -20px;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  z-index: 2;
+}
+
+.timeline-group-header::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+}
+
+/* Einzelnes Terminelement */
+.timeline-card-item {
+  position: relative;
+  margin-bottom: 8px;
+  width: 100%;
+}
+
+/* Filigraner Marker-Punkt auf der Linie */
+.timeline-marker {
+  position: absolute;
+  left: -21px;
+  top: 11px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 2px solid var(--accent-blue);
+  box-shadow: 0 0 0 2px rgba(46, 117, 182, 0.2);
+  transition: all 0.2s ease;
+  z-index: 2;
+}
+
+.timeline-card-item:hover .timeline-marker {
+  background-color: var(--accent-blue);
+  transform: scale(1.3);
+  box-shadow: 0 0 0 4px rgba(46, 117, 182, 0.25);
+}
+
+/* Kompakte Termin-Karte (Gleiche Breite wie Steuerungsleiste) */
+.timeline-content {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: all 0.15s ease-in-out;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.timeline-content:hover {
+  border-color: rgba(46, 117, 182, 0.4);
+  box-shadow: 0 4px 12px rgba(31, 78, 121, 0.08);
+  transform: translateX(3px);
+}
+
+/* ------------------------------------------------------------
+   TYPOGRAFIE & LAYOUT IN DER KARTE
+   ------------------------------------------------------------ */
+
+/* Erste Zeile: Zeitspanne, Icon-Badge & Titel */
+.timeline-main-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.timeline-time-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand-color);
+  background: #f1f5f9;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timeline-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+
+.timeline-title a {
+  color: var(--text-main);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.timeline-title a:hover {
+  color: var(--accent-blue);
+}
+
+/* Zweite Zeile: Kapitel-Tag & Kurzbeschreibung */
+.timeline-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.timeline-chapter-tag {
+  font-weight: 700;
+  color: #475569;
+  font-size: 10px;
+  text-transform: uppercase;
+  background: #f8fafc;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.timeline-desc-short {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------
+   MODERNE BADGES MIT SVG-ICONS
+   ------------------------------------------------------------ */
+.badge-micro {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.badge-icon {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+/* Badge Farbvarianten (Satte Farben) */
+.badge-web { 
+  background: #475569; /* Kräftiges Grau */
+  color: #ffffff; 
+  border: 1px solid #64748b; 
+}
+
+.badge-pdf { 
+  background: #b91c1c; /* Kräftiges Rot */
+  color: #ffffff; 
+  border: 1px solid #ef4444; 
+}
+
+.badge-xls { 
+  background: #15803d; /* Kräftiges Grün */
+  color: #ffffff; 
+  border: 1px solid #22c55e; 
+}
+
+.badge-doc { 
+  background: #1d4ed8; /* Kräftiges Blau */
+  color: #ffffff; 
+  border: 1px solid #3b82f6; 
+}
+
+.badge-ppt { 
+  background: #c2410c; /* Kräftiges Orange */
+  color: #ffffff; 
+  border: 1px solid #ea580c; 
+}
+}
+/* Blaulicht-Link Klickbar & Hover-Effekt */
+.db-header-logo a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.db-header-logo a:hover {
+  transform: scale(1.1); /* Wird beim Drüberfahren leicht größer */
+  opacity: 0.85;
+}

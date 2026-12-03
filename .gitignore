@@ -1,0 +1,20 @@
+# ------------------------------------------------------------------
+# NICHT VERÖFFENTLICHEN – interne Daten und Werkzeuge (GitHub Pages ist öffentlich!)
+# ------------------------------------------------------------------
+# Dokumentenverzeichnisse aus dem Redaktionswerkzeug (VS-NfD, interne Pfade)
+Daten_Einsatzportal.js
+Daten_Navigator.js
+# Zuständigkeiten je Zug
+Daten_Zugverbindungen.js
+# Sicherung der BPOL-Fassung, interne Werkzeuge und Unterlagen
+_Sicherung_BPOL/
+redaktion/
+docs/
+vorlagen/
+VBA_Makro.txt
+_Stand.txt
+# Office-/Systemdateien
+~$*
+*.tmp
+Thumbs.db
+desktop.ini

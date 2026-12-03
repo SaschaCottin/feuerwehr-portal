@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal - Zugkarte</title>
+  <!--
+    Einsatzportal – ZUGKARTE (Doppelklick-Fassung und SharePoint)
+    Ausgewählte Züge mit Laufweg in der Karte, Begegnungen (Ort/Uhrzeit) und Berührungspunkte
+    (gemeinsame Halte, gemeinsame Abschnitte, Kreuzungen). Fahrplan live aus der DB-Schnittstelle IRIS.
+    Aufruf: zuege.html?z=RE%204118@KKO,ICE%20229@FMZ   (Zug @ Bahnhof, an dem er heute hält)
+    Im selben Ordner benötigt: zuege.html, ep-sp-listen.js, ep-menue.js, ep-seitenleiste.js, style-sp.css,
+      leaflet.js, leaflet.css, ep-bahnhoefe.js, ep-strecke.js, ep-zuege.js, Daten_Streckengeometrie.js,
+      Daten_Strecken.js und Daten_Bahnhoefe.js (nur Doppelklick-Fassung)
+  -->
+
+  <link rel="stylesheet" href="leaflet.css">
+  <link rel="stylesheet" href="style-sp.css">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js oder ep-bahnhoefe.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js"></script>
+  <script src="ep-menue.js"></script>
+  <script src="ep-seitenleiste.js"></script>
+  <!-- Zugkarte: Leaflet, Fahrplan/Konfiguration (ep-bahnhoefe.js), Geometrie (ep-strecke.js), Seite (ep-zuege.js) -->
+  <script src="leaflet.js"></script>
+  <script>
+  if (!window.L) {
+    document.write('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">');
+    document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
+  }
+  </script>
+  <script src="ep-bahnhoefe.js"></script>
+  <script src="ep-strecke.js"></script>
+  <script src="ep-zuege.js"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <div class="fw-signet" aria-label="Startseite">112</div>
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle">Einsatzportal<span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper ep-breit">
+    <main class="db-main">
+
+      <section class="ep-bhf-suche-gross ep-tf-steuerung">
+        <div class="ep-tf-zeile">
+          <h2>Zugkarte <span class="ep-tf-quelle">– Laufwege, Begegnungen und Kreuzungen</span></h2>
+          <button type="button" class="ep-bhf-knopf" id="ep-zgLeeren">Auswahl leeren</button>
+        </div>
+        <div class="ep-tf-zeile">
+          <form id="ep-zgForm" class="ep-zg-form" autocomplete="off">
+            <input type="text" id="ep-zgZug" class="search-input" placeholder="Zug, z. B. RE 4118" aria-label="Zugnummer">
+            <span class="ep-via">hält heute in</span>
+            <input type="text" id="ep-zgOrt" class="search-input" list="ep-zgVorschlaege" placeholder="Bahnhof: Name oder RL100" aria-label="Bahnhof">
+            <datalist id="ep-zgVorschlaege"></datalist>
+            <button type="submit" class="ep-bhf-knopf ep-bhf-knopf-voll">Zug hinzufügen</button>
+          </form>
+          <span class="ep-fav-hinweis" id="ep-zgHinweis"></span>
+        </div>
+        <div id="ep-zgListe" class="ep-zg-liste"></div>
+      </section>
+
+      <section class="card ep-bhf-karte">
+        <div id="ep-zgKarte" class="ep-strkarte ep-zgkarte"></div>
+        <div class="ep-quelle">&#9733; Begegnung · &#10006; Kreuzung der Laufwege · violett hinterlegt: gemeinsamer Abschnitt · gestrichelt: Verlauf unbekannt (Luftlinie) · beschriftete Marken: ungefähre Position jetzt</div>
+      </section>
+
+      <div id="ep-zgErgebnis"></div>
+
+    </main>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Fahrplan- und Streckendaten: DB InfraGO AG (IRIS, Open Data CC BY 4.0), ohne Gewähr.
+  </footer>
+
+</div>
+
+</body>
+</html>

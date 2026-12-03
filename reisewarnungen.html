@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal - Reisewarnungen</title>
+  <!--
+    Einsatzportal – REISEWARNUNGEN (Doppelklick-Fassung und SharePoint)
+    Reise- und Sicherheitshinweise des Auswärtigen Amts live aus der offenen Schnittstelle
+    (bund.dev, ohne API-Schlüssel): Warnstatus aller Länder (Reisewarnung, Teilreisewarnung,
+    situationsbedingte Warnungen), Merkliste der Nachbarstaaten, zuletzt geänderte Länder,
+    Suche und Volltext je Land.
+    Merkliste und Schnittstellenadresse: Konfiguration oben in ep-reisewarnungen.js.
+    Aufruf: reisewarnungen.html · reisewarnungen.html?land=FR (Land direkt öffnen) · #diagnose
+    Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-reisewarnungen.js, style-sp.css
+  -->
+
+  <link rel="stylesheet" href="style-sp.css">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js oder ep-reisewarnungen.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js"></script>
+  <script src="ep-menue.js"></script>
+  <!-- Reisewarnungen: Seite (ep-reisewarnungen.js) -->
+  <script src="ep-reisewarnungen.js"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <div class="fw-signet" aria-label="Startseite">112</div>
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle">Einsatzportal<span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper ep-breit">
+    <main class="db-main ep-wn ep-rw">
+
+      <section class="ep-bhf-suche-gross">
+        <div class="ep-tf-zeile">
+          <h2>Reisewarnungen</h2>
+          <span class="ep-bhf-stand" id="ep-rwStand"></span>
+          <button type="button" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-rwNeuLaden">Aktualisieren</button>
+          <a class="ep-bhf-knopf" href="https://www.auswaertiges-amt.de/de/ReiseUndSicherheit" target="_blank" rel="noopener">auswaertiges-amt.de</a>
+        </div>
+        <p>Reise- und Sicherheitshinweise des Auswärtigen Amts für alle Länder &ndash; live aus der offenen Schnittstelle des Bundes (bund.dev).
+          Ein Land anklicken für den vollständigen Text. Die Seite lädt sich alle 30 Minuten neu.</p>
+        <div class="ep-wn-hinweis ep-bhf-warnung" id="ep-rwFehler" hidden>
+          Die Schnittstelle des Auswärtigen Amts ist von diesem Rechner aus nicht erreichbar (z. B. Firewall oder Proxy im Dienstnetz).
+          Die Reise- und Sicherheitshinweise sind weiterhin auf <a class="doc-link" href="https://www.auswaertiges-amt.de/de/ReiseUndSicherheit" target="_blank" rel="noopener">auswaertiges-amt.de</a> abrufbar.
+        </div>
+        <div class="ep-wn-diagnose" id="ep-rwDiagnose" hidden></div>
+        <div class="ep-rw-zahlen" id="ep-rwZahlen"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt" id="ep-rwMerkAbschnitt">
+        <h2 class="section-title">Nachbarstaaten</h2>
+        <div class="ep-rw-merkliste" id="ep-rwMerkliste"><div class="card"><div class="ep-wn-leer">Wird geladen …</div></div></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Zuletzt geändert <span class="ep-wn-treffer" id="ep-rwNeuTage"></span></h2>
+        <div class="card" id="ep-rwNeu"><div class="ep-wn-leer">Wird geladen …</div></div>
+      </section>
+
+      <section class="ep-wn-abschnitt" id="ep-rwListeAbschnitt">
+        <h2 class="section-title">Länder <span class="ep-wn-treffer" id="ep-rwTreffer"></span></h2>
+        <div class="ep-wn-filter">
+          <div class="ep-wn-quellen" id="ep-rwStufen" role="group" aria-label="Warnstatus"></div>
+          <input type="search" id="ep-rwSuche" class="search-input ep-wn-suche" placeholder="Land suchen, z. B. Türkei oder TR …" aria-label="Land suchen">
+        </div>
+        <div class="card" id="ep-rwListe"><div class="ep-wn-leer">Wird geladen …</div></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Detailansicht eines Landes -->
+  <div class="ep-wn-detail" id="ep-rwDetail" hidden>
+    <div class="ep-wn-detail-hintergrund"></div>
+    <div class="ep-wn-detail-box card" role="dialog" aria-modal="true" aria-label="Reise- und Sicherheitshinweise">
+      <button type="button" class="ep-wn-detail-zu" id="ep-rwDetailSchliessen" title="Schließen (Esc)">&#x2715;</button>
+      <div id="ep-rwDetailInhalt"></div>
+    </div>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Reise- und Sicherheitshinweise: Auswärtiges Amt (Open Data), ohne Gewähr.
+  </footer>
+
+</div>
+
+</body>
+</html>

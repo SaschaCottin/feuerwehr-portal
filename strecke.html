@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal - Strecken</title>
+  <!--
+    Einsatzportal – STRECKENKARTE (Doppelklick-Fassung und SharePoint)
+    Ganze Strecke in der Karte, Koordinate -> Streckenpunkt (Strecke, km), Strecke + km -> Koordinate.
+    Aufruf: strecke.html?s=3010 · strecke.html?s=3010&km=47,6+88 · strecke.html?p=50.3507,7.5886
+    Im selben Ordner benötigt:
+      strecke.html, ep-sp-listen.js, ep-menue.js, ep-seitenleiste.js, style-sp.css
+      ep-bahnhoefe.js               (Konfiguration EP_BAHNHOF, u. a. Hintergrundkarte)
+      ep-strecke.js                 (Streckenkarte)
+      Daten_Streckengeometrie.js    (Linien aller Strecken mit km)
+      Daten_Strecken.js             (nur Doppelklick-Fassung; SharePoint: Liste „Strecken“)
+      leaflet.js, leaflet.css       (Kartenbibliothek Leaflet 1.9.4)
+  -->
+
+  <link rel="stylesheet" href="leaflet.css">
+  <link rel="stylesheet" href="style-sp.css">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js oder ep-bahnhoefe.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js"></script>
+  <script src="ep-menue.js"></script>
+  <script src="ep-seitenleiste.js"></script>
+  <!-- Streckenkarte: Leaflet, Konfiguration aus ep-bahnhoefe.js, Seite aus ep-strecke.js -->
+  <script src="leaflet.js"></script>
+  <script>
+  // Ersatz, falls leaflet.js / leaflet.css nicht im Ordner liegen: aus dem Internet laden
+  if (!window.L) {
+    document.write('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">');
+    document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
+  }
+  </script>
+  <script src="ep-bahnhoefe.js"></script>
+  <script src="ep-strecke.js"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <div class="fw-signet" aria-label="Startseite">112</div>
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle">Einsatzportal<span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper">
+
+    <aside class="db-sidebar">
+      <h3>Strecken</h3>
+      <div id="ep-strLaender"></div>
+      <input type="search" id="ep-strFilter" class="search-input ep-bhf-suche" placeholder="Nummer oder Name der Strecke …" aria-label="Strecke suchen">
+      <div id="ep-strListe" class="ep-str-liste"><div class="ep-bhf-leer">Wird geladen …</div></div>
+    </aside>
+
+    <main class="db-main" id="ep-strInhalt">
+
+      <section class="card ep-bhf-karte">
+        <div class="card-header ep-ohne-klick">Streckenpunkt bestimmen</div>
+        <div class="ep-str-formulare">
+          <form id="ep-strFormKoord" class="ep-str-form" autocomplete="off">
+            <label for="ep-strKoord">Koordinate &rarr; Strecke und km</label>
+            <div class="ep-str-zeile">
+              <input type="text" id="ep-strKoord" class="search-input" placeholder="50.3507, 7.5886 · 50°21'02.8&quot;N 7°35'18.9&quot;E · 32U 399587 5578583">
+              <button type="submit" class="ep-bhf-knopf ep-bhf-knopf-voll">Bestimmen</button>
+            </div>
+            <div class="ep-via">oder in die Karte klicken</div>
+          </form>
+          <form id="ep-strFormKm" class="ep-str-form" autocomplete="off">
+            <label for="ep-strNr">Strecke und km &rarr; Koordinate</label>
+            <div class="ep-str-zeile">
+              <input type="text" id="ep-strNr" class="search-input ep-str-nr" placeholder="Strecke, z. B. 3010" inputmode="numeric">
+              <input type="text" id="ep-strKm" class="search-input ep-str-kmfeld" placeholder="km, z. B. 47,6+88">
+              <button type="submit" class="ep-bhf-knopf ep-bhf-knopf-voll">Anzeigen</button>
+            </div>
+            <div class="ep-via">ohne km: ganze Strecke anzeigen</div>
+          </form>
+        </div>
+        <div id="ep-strErgebnisPunkt"></div>
+      </section>
+
+      <section class="card ep-bhf-karte">
+        <div id="ep-strKarte" class="ep-strkarte"></div>
+        <div class="ep-quelle">Strecken: DB InfraGO AG, Infrastrukturdaten (Open Data, CC BY 4.0). km-Angaben zwischen Kilometermarken interpoliert, Abweichung meist unter 10 m – im Einsatz bitte am Kilometerstein bestätigen.</div>
+      </section>
+
+      <section class="card ep-bhf-karte" id="ep-strInfo"></section>
+
+    </main>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Streckendaten: DB InfraGO AG (Open Data CC BY 4.0), ohne Gewähr.
+  </footer>
+
+</div>
+
+</body>
+</html>

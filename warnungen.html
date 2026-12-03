@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal - Warnlage</title>
+  <!--
+    Einsatzportal – WARNLAGE (Doppelklick-Fassung und SharePoint)
+    Aktuelle Warnungen des Bevölkerungsschutzes live aus der NINA-Schnittstelle des BBK
+    (bund.dev): Warnungen für die eingestellten Regionen, bundesweite Liste aller Warnsysteme
+    (MoWaS, KATWARN, BIWAPP, DWD, Hochwasser, Polizei) und Detailansicht mit Warngebiet.
+    Regionen und Schnittstellenadressen: Konfiguration oben in ep-warnungen.js.
+    Aufruf: warnungen.html · warnungen.html?ars=071110000000,072110000000 (eigene Regionen)
+    Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-warnungen.js, style-sp.css,
+      leaflet.js und leaflet.css (für die Karte; fehlen sie, wird von unpkg.com nachgeladen)
+  -->
+
+  <link rel="stylesheet" href="style-sp.css">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js oder ep-warnungen.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js"></script>
+  <script src="ep-menue.js"></script>
+  <!-- Warnlage: Leaflet (Karte in der Detailansicht) und Seite (ep-warnungen.js) -->
+  <link rel="stylesheet" href="leaflet.css">
+  <script src="leaflet.js"></script>
+  <script>
+  if (!window.L) {
+    document.write('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">');
+    document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
+  }
+  </script>
+  <script src="ep-warnungen.js"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <div class="fw-signet" aria-label="Startseite">112</div>
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle">Einsatzportal<span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper ep-breit">
+    <main class="db-main ep-wn">
+
+      <section class="ep-bhf-suche-gross">
+        <div class="ep-tf-zeile">
+          <h2>Warnlage</h2>
+          <span class="ep-bhf-stand" id="ep-wnStand"></span>
+          <button type="button" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-wnNeuLaden">Aktualisieren</button>
+          <a class="ep-bhf-knopf" id="ep-wnWebseite" href="https://warnung.bund.de/meldungen" target="_blank" rel="noopener">Warnkarte warnung.bund.de</a>
+        </div>
+        <p>Aktuelle Warnungen des Bevölkerungsschutzes (MoWaS, KATWARN, BIWAPP), Unwetterwarnungen des DWD, Hochwasser- und Polizeimeldungen &ndash;
+          live aus der NINA-Schnittstelle des BBK. Die Seite lädt sich alle 5 Minuten neu. Eine Warnung anklicken für Volltext und Warngebiet.</p>
+        <div class="ep-wn-hinweis ep-bhf-warnung" id="ep-wnFehler" hidden>
+          Die NINA-Schnittstelle ist von diesem Rechner aus nicht erreichbar (z. B. Firewall oder Proxy im Dienstnetz).
+          Die Warnungen sind weiterhin auf <a class="doc-link" href="https://warnung.bund.de/meldungen" target="_blank" rel="noopener">warnung.bund.de</a> abrufbar.
+        </div>
+        <div class="ep-wn-diagnose" id="ep-wnDiagnose" hidden></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Regionen</h2>
+        <div class="ep-wn-region-auswahl" id="ep-wnRegionAuswahl"></div>
+        <div class="ep-wn-regionen" id="ep-wnRegionen"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Bundesweit <span class="ep-wn-treffer" id="ep-wnTreffer"></span></h2>
+        <div class="ep-wn-filter">
+          <div class="ep-wn-quellen" id="ep-wnQuellen" role="group" aria-label="Warnsystem"></div>
+          <select id="ep-wnSchwere" class="search-input ep-wn-select" aria-label="Mindestschwere">
+            <option value="0">Alle Schweregrade</option>
+            <option value="2">ab Mittel</option>
+            <option value="3">ab Hoch</option>
+            <option value="4">nur Extrem</option>
+          </select>
+          <input type="search" id="ep-wnSuche" class="search-input ep-wn-suche" placeholder="Filtern: Ort, Kreis, Ereignis …" aria-label="Warnungen filtern">
+        </div>
+        <div class="card" id="ep-wnBundesweit"><div class="empty-message">Wird geladen …</div></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Detailansicht einer Warnung -->
+  <div class="ep-wn-detail" id="ep-wnDetail" hidden>
+    <div class="ep-wn-detail-hintergrund"></div>
+    <div class="ep-wn-detail-box card" role="dialog" aria-modal="true" aria-label="Warnung">
+      <button type="button" class="ep-wn-detail-zu" id="ep-wnDetailSchliessen" title="Schließen (Esc)">&#x2715;</button>
+      <div id="ep-wnDetailInhalt"></div>
+    </div>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Warndaten: Bundesamt für Bevölkerungsschutz und Katastrophenhilfe (NINA), DWD, LHP, ohne Gewähr.
+  </footer>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal</title>
+  <!--
+    Feuerwehr-Portal – STARTSEITE (Doppelklick-Fassung)
+    Eigene Fassung des Einsatzportals für Feuerwehr-Lageinformationen.
+    Nutzt die Gestaltung des Einsatzportals (../style-sp.css) mit eigenen Farben (fw-style.css).
+    Seiten, Menü und Name: Konfiguration in fw-menue.js.
+  -->
+  <link rel="stylesheet" href="../style-sp.css">
+  <link rel="stylesheet" href="fw-style.css">
+  <style>html, body { margin: 0; padding: 0; background: #f7f4f3; }</style>
+  <script src="fw-menue.js"></script>
+</head>
+<body>
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #b71c1c;background:#fff;color:#b71c1c;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ (mit Unterordner „feuerwehr“) herunterladen
+  und dort feuerwehr/index.html per Doppelklick öffnen.
+</div>
+
+<div id="ep-root">
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" title="Zur Startseite"><div class="fw-signet">112</div></a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle" id="fw-untertitel">Lage- und Informationsseiten</div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <main class="ep-start">
+    <section class="ep-gruppe">
+      <h2 class="ep-gruppe-titel">Lage</h2>
+      <div id="fw-kacheln"></div>
+    </section>
+  </main>
+
+  <footer class="db-footer">Feuerwehr-Portal &ndash; Daten: DWD, BBK (NINA), WSV (Pegelonline), Autobahn GmbH, tagesschau über bund.dev</footer>
+</div>
+
+<script>
+  fwKopf();
+  fwMenue('ep-mainNav');
+  fwKacheln('fw-kacheln');
+</script>
+</body>
+</html>
