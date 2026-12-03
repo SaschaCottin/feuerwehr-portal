@@ -37,7 +37,15 @@ var EP_REGIONAL = {
     // Social-Media-Kanäle (nur Links – Facebook, Instagram und X lassen sich ohne Anmeldung nicht auslesen)
     kanaele: [
         { name: 'Stadt Koblenz', links: [['Facebook', 'https://www.facebook.com/koblenz.stadt/'], ['Instagram', 'https://www.instagram.com/koblenz.stadt/'], ['Pressemeldungen', 'https://www.koblenz.de/']] },
-        { name: 'Feuerwehr Koblenz', links: [['Webseite', 'https://www.koblenz.de/rathaus/verwaltung/feuerwehr']] },
+        // Die Feuerwehr Koblenz postet seit 09/2025 über die Kanäle der Stadt Koblenz (X-Konto @FWKoblenz seitdem eingestellt)
+        { name: 'Feuerwehr Koblenz', links: [['Pressemitteilungen', 'https://www.koblenz.de/rathaus/verwaltung/feuerwehr/pressemitteilungen-amt-37/pressemitteilungen-2026/'],
+            ['Facebook (Stadt)', 'https://www.facebook.com/koblenz.stadt/'], ['Instagram (Stadt)', 'https://www.instagram.com/koblenz.stadt/'],
+            ['Webseite', 'https://www.koblenz.de/rathaus/verwaltung/feuerwehr'], ['X (Archiv bis 2025)', 'https://x.com/FWKoblenz']] },
+        { name: 'Freiwillige Feuerwehr Koblenz – Einheiten', links: [
+            ['Karthause (Facebook)', 'https://www.facebook.com/feuerwehrkarthause/'], ['Karthause (Instagram)', 'https://www.instagram.com/feuerwehr_koblenz_karthause/'],
+            ['Ehrenbreitstein', 'https://www.facebook.com/FFEhrenbreitstein/'], ['Horchheim', 'https://www.facebook.com/people/Freiwillige-Feuerwehr-Koblenz-Horchheim/100064801386624/'],
+            ['Arenberg/Immendorf', 'https://www.facebook.com/p/Freiwillige-Feuerwehr-Koblenz-ArenbergImmendorf--100064380291339/'],
+            ['Arzheim', 'https://www.facebook.com/FreiwilligeFeuerwehrKoblenzArzheim/'], ['Wache Nord', 'https://www.facebook.com/p/Freiwillige-Feuerwehr-Koblenz-Wache-Nord-100068061038275/']] },
         { name: 'Polizei Rheinland-Pfalz', links: [['Facebook', 'https://www.facebook.com/PolizeiRheinlandPfalz'], ['Instagram', 'https://www.instagram.com/polizei.rheinlandpfalz/'], ['TikTok', 'https://www.tiktok.com/@110.rlp'], ['Presse PP Koblenz', 'https://www.polizei.rlp.de/die-polizei/dienststellen/polizeipraesidium-koblenz/presse-und-oeffentlichkeitsarbeit']] },
         { name: 'Kreisverwaltung Mayen-Koblenz', links: [['Facebook', 'https://www.facebook.com/KreisverwaltungMayenKoblenz'], ['Instagram', 'https://www.instagram.com/landkreismayenkoblenz/'], ['Webseite', 'https://www.kvmyk.de/']] },
         { name: 'Kreis Neuwied', links: [['Facebook', 'https://www.facebook.com/kreisneuwied/'], ['WhatsApp-Kanal', 'https://whatsapp.com/channel/0029VbCQwM67NoaAaUrQFs3Z'], ['Webseite', 'https://www.kreis-neuwied.de/']] },
