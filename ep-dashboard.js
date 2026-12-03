@@ -22,7 +22,13 @@ var EP_DASHBOARD = {
 (function () {
     'use strict';
     var D = window.EP_DASHBOARD;
-    function $(id) { return document.getElementById(id); }
+    // Schnittstelle für Zusatzseiten: zusatz = weitere Ladefunktionen, start = beim Seitenaufbau, Filter für Meldungen
+    var B = window.epDb = window.epDb || {};
+    B.zusatz = B.zusatz || []; B.start = B.start || []; B.D = D;
+    // fehlt ein Element auf einer Dashboard-Seite, laufen Zuweisungen ins Leere
+    var LEER = { innerHTML: '', textContent: '', className: '', style: {}, addEventListener: function () {}, querySelector: function () { return LEER; } };
+    function gibt(id) { return document.getElementById(id); }
+    function $(id) { return document.getElementById(id) || LEER; }
     function esc(s) {
         return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
@@ -33,7 +39,14 @@ var EP_DASHBOARD = {
     // -----------------------------------------------------------------
     // Abruf mit Zeitlimit; Liste von Adressen der Reihe nach probieren
     // -----------------------------------------------------------------
+    // bei Serverfehlern (z. B. 503) einmal nach kurzer Pause erneut versuchen
     function holeJson(url) {
+        return holeJson1(url).then(null, function (e) {
+            if (!(e.status >= 500) && e.message !== 'nicht erreichbar') throw e;
+            return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return holeJson1(url); });
+        });
+    }
+    function holeJson1(url) {
         var ctrl = window.AbortController ? new AbortController() : null;
         var t = ctrl ? setTimeout(function () { ctrl.abort(); }, D.zeitlimit * 1000) : null;
         return fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
@@ -69,7 +82,7 @@ var EP_DASHBOARD = {
     // -----------------------------------------------------------------
     // stufe: '' (neutral), 'ok', 'gering', 'mittel', 'hoch', 'extrem', 'fehler'
     function kachel(id, werte) {
-        var el = $(id);
+        var el = gibt(id);
         if (!el) return;
         el.className = 'ep-db-kachel ep-db-kpi ' + (werte.stufe || '');
         el.querySelector('.ep-db-wert').innerHTML = werte.wert;
@@ -113,7 +126,7 @@ var EP_DASHBOARD = {
         return '<div class="ep-db-bogen">' + s + '</svg>' + (beschriftung ? '<span>' + beschriftung + '</span>' : '') + '</div>';
     }
     // gestapelter Balken nach Warnstufe: [[name, anzahl, klasse], …]
-    var STUFENFARBE = { gering: '#eab308', mittel: '#f97316', hoch: '#ef4444', extrem: '#a855f7' };
+    var STUFENFARBE = { ok: '#22c55e', blau: '#38bdf8', gering: '#eab308', mittel: '#f97316', hoch: '#ef4444', extrem: '#a855f7' };
     function stufenBalken(teile) {
         var summe = teile.reduce(function (s, x) { return s + x[1]; }, 0);
         if (!summe) return '<div class="ep-db-balken leer"></div>';
@@ -143,12 +156,13 @@ var EP_DASHBOARD = {
             }, function (e) { if (e.status !== 404) fehler++; });
         })).then(function () {
             if (fehler === W.regionen.length) throw new Error('NINA nicht erreichbar');
+            if (B.ninaFilter) liste = liste.filter(B.ninaFilter);
             meldungen.nina = liste;
             var max = liste.reduce(function (m, x) { var s = SCHWERE[x.schwere]; return s && s[2] > m[2] ? s : m; }, ['', 'ok', 0]);
             kachel('ep-dbNina', {
                 wert: liste.length, stufe: liste.length ? max[1] : 'ok', grafik: stufenBalken(['extreme', 'severe', 'moderate', 'minor'].map(function (k) {
                     return [SCHWERE[k][0], liste.filter(function (x) { return x.schwere === k; }).length, SCHWERE[k][1]]; })),
-                info: liste.length ? 'höchste Stufe: <b>' + esc(max[0] || 'unbekannt') + '</b>' : 'keine Warnung in ' + W.regionen.length + ' Kreisen'
+                info: (liste.length ? 'höchste Stufe: <b>' + esc(max[0] || 'unbekannt') + '</b>' : 'keine ' + (B.ninaText || 'Warnung') + ' in ' + W.regionen.length + ' Kreisen')
             });
             zeichneMeldungen();
         }).then(null, function (e) { fehlerKachel('ep-dbNina', e); });
@@ -178,6 +192,7 @@ var EP_DASHBOARD = {
             var jetzt = Date.now(), gesehen = {}, liste = [];
             ((d && d.warnings) || []).forEach(function (w) {
                 if (w.isVorabinfo || (w.end && w.end < jetzt) || !DWD_STUFE[w.level]) return;
+                if (B.dwdFilter && !B.dwdFilter.test(w.event || '')) return;
                 var orte = W.orte.filter(function (o) { return trifft(w, o); }).map(function (o) { return o.name; });
                 if (!orte.length) return;
                 var k = w.event + '|' + w.level + '|' + w.start;
@@ -190,7 +205,7 @@ var EP_DASHBOARD = {
             kachel('ep-dbDwd', {
                 wert: liste.length, stufe: max ? DWD_STUFE[max][1] : 'ok', grafik: stufenBalken([5, 4, 3, 2].map(function (l) {
                     return [DWD_STUFE[l][0], liste.filter(function (w) { return w.stufe === l; }).length, DWD_STUFE[l][1]]; })),
-                info: liste.length ? 'höchste Stufe: <b>' + DWD_STUFE[max][0] + '</b>' : 'keine Warnung an ' + W.orte.length + ' Orten'
+                info: liste.length ? 'höchste Stufe: <b>' + DWD_STUFE[max][0] + '</b> · ' + esc(liste.map(function (w) { return w.titel; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 3).join(', ')) : 'keine ' + (B.dwdText || 'Warnung') + ' an ' + W.orte.length + ' Orten'
             });
             zeichneMeldungen();
         }).then(null, function (e) { fehlerKachel('ep-dbDwd', e); });
@@ -322,10 +337,11 @@ var EP_DASHBOARD = {
     // Feuerwetter (EFFIS): Farbe der Karte am Ort -> Klasse, heute bis +5 Tage
     var FWI = [[156, 255, 192, 'gering', 'ok'], [205, 226, 78, 'mäßig', 'gering'], [230, 172, 0, 'hoch', 'mittel'],
                [217, 112, 16, 'sehr hoch', 'hoch'], [173, 6, 14, 'extrem', 'extrem'], [58, 0, 21, 'sehr extrem', 'extrem']];
-    function fwiTag(datum) {
+    function fwiTag(datum, lat, lon) {
         var F = (window.EP_LAGEBILD && window.EP_LAGEBILD.feuerwetter) || { wms: 'https://maps.effis.emergency.copernicus.eu/effis', layer: 'mf010.fwi' };
+        if (lat == null) { lat = D.ort.lat; lon = D.ort.lon; }
         return new Promise(function (ok, fehler) {
-            var lat = D.ort.lat, lon = D.ort.lon, d = 0.2;
+            var d = 0.2;
             var img = new Image(); img.crossOrigin = 'anonymous';
             var t = setTimeout(function () { fehler(new Error('Zeitüberschreitung')); }, 20000);
             img.onload = function () {
@@ -410,7 +426,7 @@ var EP_DASHBOARD = {
 
     // Sonne und Mond (ep-sonne.js rechnet)
     function zeichneSonne() {
-        if (!window.epSonne) return;
+        if (!window.epSonne || !gibt('ep-dbSonne')) return;
         var d = new Date(); d.setHours(12, 0, 0, 0);
         var s = epSonne.sonnenzeiten(d, D.ort.lat, D.ort.lon), p = epSonne.mondphase(d), jetzt = new Date();
         var hell = jetzt >= s.buergerAuf && jetzt <= s.buergerUnter;
@@ -480,12 +496,27 @@ var EP_DASHBOARD = {
     var karte = null, radar = null;
     function baueKarte() {
         if (!window.L || !$('ep-dbKarte') || karte) return;
-        karte = L.map('ep-dbKarte', { zoomControl: false, attributionControl: true, scrollWheelZoom: false }).setView([D.ort.lat, D.ort.lon], 8);
+        var el = gibt('ep-dbKarte'), ebenen = (el.getAttribute('data-ebenen') || 'warn,radar').split(',');
+        karte = L.map('ep-dbKarte', { zoomControl: !!el.getAttribute('data-zoom'), attributionControl: true, scrollWheelZoom: false })
+            .setView([D.ort.lat, D.ort.lon], +(el.getAttribute('data-zoom') || 8));
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri, HERE, Garmin, © OpenStreetMap', maxZoom: 12 }).addTo(karte);
-        L.tileLayer.wms('https://maps.dwd.de/geoserver/dwd/wms', { layers: 'dwd:Warnungen_Gemeinden', format: 'image/png', transparent: true, opacity: 0.45, attribution: '© DWD' }).addTo(karte);
-        radar = L.tileLayer.wms('https://maps.dwd.de/geoserver/dwd/wms', { layers: 'dwd:Niederschlagsradar', format: 'image/png', transparent: true, opacity: 0.6 }).addTo(karte);
+        if (ebenen.indexOf('fwi') > -1) {
+            var F = (window.EP_LAGEBILD && window.EP_LAGEBILD.feuerwetter) || { wms: 'https://maps.effis.emergency.copernicus.eu/effis', layer: 'mf010.fwi' }, h = new Date();
+            L.tileLayer.wms(F.wms, { layers: F.layer, format: 'image/png', transparent: true, opacity: 0.55, attribution: 'EFFIS/Copernicus',
+                time: h.getFullYear() + '-' + zwei(h.getMonth() + 1) + '-' + zwei(h.getDate()) }).addTo(karte);
+        }
+        if (ebenen.indexOf('warn') > -1) L.tileLayer.wms('https://maps.dwd.de/geoserver/dwd/wms', { layers: 'dwd:Warnungen_Gemeinden', format: 'image/png', transparent: true, opacity: 0.45, attribution: '© DWD' }).addTo(karte);
+        if (ebenen.indexOf('radar') > -1) radar = L.tileLayer.wms('https://maps.dwd.de/geoserver/dwd/wms', { layers: 'dwd:Niederschlagsradar', format: 'image/png', transparent: true, opacity: 0.6, attribution: '© DWD' }).addTo(karte);
         L.circleMarker([D.ort.lat, D.ort.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#ef4444', fillOpacity: 1 }).addTo(karte).bindTooltip(D.ort.name);
+        B.karte = karte;
     }
+
+    // -----------------------------------------------------------------
+    // Bausteine für die Lagefeld-Dashboards (ep-dashboard-lagen.js)
+    // -----------------------------------------------------------------
+    B.$ = $; B.gibt = gibt; B.esc = esc; B.zwei = zwei; B.uhr = uhr; B.WT = WT; B.holeJson = holeJson; B.aus = aus; B.km = km;
+    B.kachel = kachel; B.fehlerKachel = fehlerKachel; B.spark = spark; B.bogen = bogen; B.stufenBalken = stufenBalken;
+    B.liniendiagramm = liniendiagramm; B.fwiTag = fwiTag; B.FWI = FWI; B.meldungen = meldungen; B.DWD_STUFE = DWD_STUFE; B.SCHWERE = SCHWERE;
 
     // -----------------------------------------------------------------
     // Start
@@ -494,7 +525,13 @@ var EP_DASHBOARD = {
         $('ep-dbStand').textContent = 'wird geladen …';
         if (radar) radar.setParams({ _t: Date.now() });
         zeichneSonne();
-        Promise.all([ladeNina(), ladeDwd(), ladePegel(), ladeHw(), ladeAutobahn(), ladeOdl(), ladeFeuer(), ladeWetter(), ladeNachrichten()]).then(function () {
+        var teile = [[ladeNina, 'ep-dbNina'], [ladeDwd, 'ep-dbDwd'], [ladePegel, 'ep-dbPegel'], [ladeHw, 'ep-dbHw'], [ladeAutobahn, 'ep-dbAutobahn'],
+                     [ladeOdl, 'ep-dbOdl'], [ladeFeuer, 'ep-dbFeuer'], [ladeWetter, 'ep-dbWetter'], [ladeNachrichten, 'ep-dbNews']];
+        if (gibt('ep-dbMeldungen')) { if (!gibt('ep-dbNina')) teile.push([ladeNina, 'ep-dbMeldungen']); if (!gibt('ep-dbDwd')) teile.push([ladeDwd, 'ep-dbMeldungen']); }
+        var laeufe = teile.filter(function (x) { return gibt(x[1]); }).map(function (x) { return x[0](); })
+            .concat(B.zusatz.map(function (f) { try { return Promise.resolve(f()).then(null, function () {}); } catch (e) { return Promise.resolve(); } }));
+        Promise.all(laeufe).then(function () {
+            if (karte) karte.invalidateSize();
             var d = new Date();
             $('ep-dbStand').textContent = 'Stand ' + zwei(d.getHours()) + ':' + zwei(d.getMinutes()) + ' Uhr';
         });
@@ -507,9 +544,11 @@ var EP_DASHBOARD = {
         });
     }
     function start() {
-        if (!$('ep-dbKpis')) return;
+        if (!gibt('ep-dbKpis')) return;
         if (typeof renderNav === 'function') { renderNav('ep-mainNav'); navAktiv(); }
         baueKarte();
+        B.start.forEach(function (f) { try { f(); } catch (e) {} });
+        if (karte) { setTimeout(function () { karte.invalidateSize(); }, 400); window.addEventListener('load', function () { karte.invalidateSize(); }); }
         function tick() {
             var n = new Date();
             $('ep-dbUhr').textContent = zwei(n.getHours()) + ':' + zwei(n.getMinutes()) + ':' + zwei(n.getSeconds());
