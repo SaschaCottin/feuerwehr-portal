@@ -1552,3 +1552,118 @@ body.ep-wn-offen { overflow: hidden; }
 #ep-root .ep-sn-tab td + td { text-align: right; white-space: normal; }
 #ep-root .ep-sn-tab td:first-child { width: 55%; }
 #ep-root .ep-sn-mond { font-size: 20px; line-height: 1; }
+
+/* =====================================================================
+   DASHBOARD (dashboard.html) – dunkles Lagemonitor-Design
+   ===================================================================== */
+#ep-root .layout-wrapper.ep-db-seite { max-width: none; margin: 0; padding: 0; background: #0f141c; }
+#ep-root .ep-db { background: #0f141c; color: #e5e7eb; padding: 14px 16px 18px; min-height: 80vh; }
+#ep-root .ep-db a { color: inherit; }
+#ep-root .ep-db-leiste { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px;
+  padding: 10px 16px; background: #161d28; border: 1px solid #253042; border-radius: 10px; }
+#ep-root .ep-db-leiste-titel { font-size: 18px; font-weight: 800; letter-spacing: .3px; display: flex; align-items: center; gap: 10px; }
+#ep-root .ep-db-leiste-titel small { font-weight: 400; font-size: 13px; color: #94a3b8; }
+#ep-root .ep-db-live { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 rgba(34,197,94,.6); animation: ep-db-puls 2s infinite; }
+@keyframes ep-db-puls { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,.6); } 70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+#ep-root .ep-db-uhr { margin: 0 auto; text-align: center; line-height: 1.1; }
+#ep-root .ep-db-uhr b { display: block; font: 700 28px/1 Consolas, "Segoe UI", monospace; color: #fff; letter-spacing: 1px; }
+#ep-root .ep-db-uhr span { font-size: 12px; color: #94a3b8; }
+#ep-root .ep-db-leiste-rechts { display: flex; align-items: center; gap: 8px; }
+#ep-root .ep-db-stand { font-size: 12px; color: #94a3b8; margin-right: 4px; }
+#ep-root button.ep-db-knopf { background: #223047; color: #e5e7eb; border: 1px solid #33445f; border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer; margin: 0; }
+#ep-root button.ep-db-knopf:hover { background: #b71c1c; border-color: #b71c1c; }
+
+#ep-root .ep-db-gitter { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px; }
+#ep-root .ep-db-kachel { background: #161d28; border: 1px solid #253042; border-radius: 10px; min-width: 0; }
+#ep-root a.ep-db-kpi { grid-column: span 2; display: flex; flex-direction: column; padding: 12px 14px; text-decoration: none; position: relative;
+  overflow: hidden; min-height: 150px; transition: border-color .15s, transform .15s; }
+#ep-root a.ep-db-kpi::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #475569; }
+#ep-root a.ep-db-kpi:hover { border-color: #64748b; transform: translateY(-2px); }
+#ep-root .ep-db-titel { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: #94a3b8; }
+#ep-root .ep-db-wert { font-size: 34px; font-weight: 800; line-height: 1.1; margin: 6px 0 2px; color: #f8fafc; white-space: nowrap; }
+#ep-root .ep-db-wert small { font-size: 14px; font-weight: 600; color: #94a3b8; }
+#ep-root .ep-db-wert .ep-db-klein { font-size: 22px; }
+#ep-root .ep-db-mini { margin-top: auto; }
+#ep-root .ep-db-mini svg { display: block; width: 100%; }
+#ep-root .ep-db-info { font-size: 12px; color: #a3b1c6; line-height: 1.45; margin-top: 4px; }
+#ep-root .ep-db-info b { color: #e5e7eb; }
+#ep-root .ep-db-kpi.ok::before { background: #22c55e; }
+#ep-root .ep-db-kpi.gering::before { background: #eab308; }
+#ep-root .ep-db-kpi.mittel::before { background: #f97316; }
+#ep-root .ep-db-kpi.hoch::before { background: #ef4444; }
+#ep-root .ep-db-kpi.extrem::before { background: #a855f7; }
+#ep-root .ep-db-kpi.gering .ep-db-wert { color: #fde047; }
+#ep-root .ep-db-kpi.mittel .ep-db-wert { color: #fdba74; }
+#ep-root .ep-db-kpi.hoch .ep-db-wert { color: #f87171; }
+#ep-root .ep-db-kpi.extrem .ep-db-wert { color: #d8b4fe; }
+#ep-root .ep-db-kpi.hoch, #ep-root .ep-db-kpi.extrem { animation: ep-db-alarm 2.5s ease-in-out infinite; }
+@keyframes ep-db-alarm { 50% { border-color: #ef4444; } }
+#ep-root .ep-db-kpi.fehler .ep-db-wert { color: #64748b; }
+
+#ep-root .ep-db-panel { display: flex; flex-direction: column; overflow: hidden; }
+#ep-root .ep-db-w5 { grid-column: span 5; } #ep-root .ep-db-w6 { grid-column: span 6; } #ep-root .ep-db-w7 { grid-column: span 7; }
+#ep-root .ep-db-h2 { grid-row: span 2; }
+#ep-root .ep-db-ptitel { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid #253042;
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: #cbd5e1; }
+#ep-root .ep-db-mehr { font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; color: #94a3b8 !important; text-decoration: none; }
+#ep-root .ep-db-mehr:hover { color: #fff !important; }
+#ep-root .ep-db-leer { padding: 14px; color: #94a3b8; font-size: 13px; }
+#ep-root .ep-db-leer.ok { color: #4ade80; }
+#ep-root .ep-db-grafik { padding: 8px 10px 0; }
+#ep-root .ep-db-diagramm { display: block; width: 100%; }
+#ep-root .ep-db-diagramm .gitter { stroke: #253042; stroke-width: 1; }
+#ep-root .ep-db-diagramm .null { stroke: #3b82f6; stroke-width: 1; opacity: .5; }
+#ep-root .ep-db-diagramm .jetzt { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 2 3; }
+#ep-root .ep-db-diagramm .achse { font-size: 10px; fill: #94a3b8; }
+#ep-root .ep-db-diagramm .balken { fill: #3b82f6; opacity: .7; }
+#ep-root .ep-db-legende { font-size: 12px; padding: 4px 14px 10px; display: flex; gap: 16px; flex-wrap: wrap; color: #94a3b8; }
+#ep-root .ep-db-karte { flex: 1; min-height: 380px; background: #0b0f15; }
+#ep-root .ep-db .leaflet-container { background: #0b0f15; }
+#ep-root .ep-db .leaflet-control-attribution { background: rgba(15,20,28,.75); color: #94a3b8; }
+#ep-root .ep-db .leaflet-control-attribution a { color: #cbd5e1; }
+#ep-root .ep-db-fwi-reihe { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 12px 14px; }
+#ep-root .ep-db-fwi { border-radius: 8px; padding: 10px 4px; background: #1f2937; color: #94a3b8; text-align: center; font-size: 11px; }
+#ep-root .ep-db-fwi b { display: block; font-size: 13px; margin-top: 3px; }
+#ep-root .ep-db-text { padding: 4px 14px 10px; overflow: auto; }
+#ep-root .ep-db-h1 .ep-db-text { max-height: 260px; }
+#ep-root .ep-db-liste { list-style: none; margin: 0; padding: 0; }
+#ep-root .ep-db-liste li { padding: 8px 0; border-bottom: 1px solid #253042; font-size: 13px; line-height: 1.4; color: #e5e7eb; }
+#ep-root .ep-db-liste li:last-child { border-bottom: 0; }
+#ep-root .ep-db-liste a { text-decoration: none; }
+#ep-root .ep-db-liste a:hover b { text-decoration: underline; }
+#ep-root .ep-db-liste .ep-wn-meta, #ep-root .ep-db .ep-wn-meta { color: #94a3b8; }
+#ep-root .ep-db-mehr-zeile { font-size: 12px; color: #94a3b8; padding-top: 6px; }
+
+/* Vollbild für den Lagemonitor */
+#ep-root.ep-db-vollbild .db-header, #ep-root.ep-db-vollbild .db-nav, #ep-root.ep-db-vollbild .db-footer { display: none; }
+#ep-root.ep-db-vollbild .ep-db { min-height: 100vh; }
+
+@media (max-width: 1250px) {
+  #ep-root .ep-db-gitter { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #ep-root .ep-db-w5, #ep-root .ep-db-w6, #ep-root .ep-db-w7 { grid-column: span 6; }
+  #ep-root .ep-db-h2 { grid-row: auto; }
+}
+@media (max-width: 620px) {
+  #ep-root .ep-db { padding: 10px 8px; }
+  #ep-root .ep-db-gitter { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #ep-root a.ep-db-kpi { grid-column: span 1; min-height: 0; padding: 10px 12px; }
+  #ep-root .ep-db-w5, #ep-root .ep-db-w6, #ep-root .ep-db-w7 { grid-column: span 2; }
+  #ep-root .ep-db-wert { font-size: 26px; }
+  #ep-root .ep-db-wert .ep-db-klein { font-size: 17px; }
+  #ep-root .ep-db-uhr { order: -1; width: 100%; }
+  #ep-root .ep-db-fwi-reihe { grid-template-columns: repeat(3, 1fr); }
+  #ep-root .ep-db-karte { min-height: 260px; }
+}
+#ep-root .ep-db-bogen { display: flex; align-items: flex-end; gap: 8px; margin-top: 4px; }
+#ep-root .ep-db-bogen span { font-size: 11px; color: #94a3b8; }
+#ep-root .ep-db-balken { display: flex; height: 16px; border-radius: 4px; overflow: hidden; margin-top: 8px; gap: 2px; }
+#ep-root .ep-db-balken span { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #111; min-width: 16px; }
+#ep-root .ep-db-balken.leer { background: #14532d; opacity: .7; }
+#ep-root .ep-db-tag { position: relative; height: 12px; background: #0b1220; border-radius: 6px; margin-top: 10px; overflow: hidden; }
+#ep-root .ep-db-tag i { position: absolute; top: 0; bottom: 0; }
+#ep-root .ep-db-tag i.daemm { background: #1e3a5f; }
+#ep-root .ep-db-tag i.hell { background: linear-gradient(90deg, #f59e0b, #fde68a, #f59e0b); opacity: .85; }
+#ep-root .ep-db-tag b { position: absolute; top: -2px; bottom: -2px; width: 3px; background: #fff; border-radius: 2px; }
+#ep-root .ep-db-kpi.nacht::before { background: #1e3a8a; }
+body:has(.ep-db-seite) { background: #0f141c !important; }
+#ep-root:has(.ep-db-seite) .db-footer { background: #0f141c; color: #64748b; border-top: 1px solid #253042; margin-top: 0; }
