@@ -196,8 +196,8 @@ window.epTitel = function (zusatz) {
 (function () {
     if (!('serviceWorker' in navigator) || location.protocol !== 'https:' || !/\.github\.io$/i.test(location.hostname)) return;
     window.addEventListener('load', function () {
-        var s = document.querySelector('script[src$="ep-menue.js"]');
-        var basis = s ? s.src.replace(/[^\/]*$/, '') : './';
+        var s = document.querySelector('script[src*="ep-menue.js"]');
+        var basis = s ? s.src.replace(/[?#].*$/, '').replace(/[^\/]*$/, '') : './';
         navigator.serviceWorker.register(basis + 'sw.js').catch(function () {});
     });
 })();

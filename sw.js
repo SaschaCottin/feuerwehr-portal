@@ -5,8 +5,9 @@
  * Gespeichert werden nur Dateien des Portals selbst; Live-Daten fremder Schnittstellen
  * (Warnungen, Wetter, Pegel …) werden nicht zwischengespeichert.
  * Bei Änderungen an der Dateiliste VERSION hochzählen.
+ * Nach Änderungen an CSS/Skripten in den HTML-Seiten die Kennung ?v=… erneuern (erzwingt Neuladen).
  */
-var VERSION = 'fw-portal-v4';
+var VERSION = 'fw-portal-v5';
 var KERN = [
   './', 'index.html', 'dashboard.html', 'ep-dashboard.js', 'warnungen.html', 'wetter.html', 'lagebild.html', 'karte.html', 'hilfen.html', 'nachrichten.html',
   'reisewarnungen.html', 'style-sp.css', 'ep-sp-listen.js', 'ep-menue.js', 'ep-warnungen.js', 'ep-wetter.js', 'ep-sonne.js',
@@ -30,7 +31,9 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin) return;
-  e.respondWith(fetch(r).then(function (antwort) {
+  // beim Server nachfragen, ob es eine neuere Fassung gibt (nicht blind den Browser-Zwischenspeicher nehmen)
+  var neu = r.mode === 'navigate' ? fetch(r) : fetch(r, { cache: 'no-cache' });
+  e.respondWith(neu.then(function (antwort) {
     if (antwort && antwort.ok) {
       var kopie = antwort.clone();
       caches.open(VERSION).then(function (c) { c.put(r, kopie); });
