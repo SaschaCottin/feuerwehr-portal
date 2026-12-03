@@ -6,7 +6,7 @@
  * (Warnungen, Wetter, Pegel …) werden nicht zwischengespeichert.
  * Bei Änderungen an der Dateiliste VERSION hochzählen.
  */
-var VERSION = 'fw-portal-v2';
+var VERSION = 'fw-portal-v3';
 var KERN = [
   './', 'index.html', 'warnungen.html', 'wetter.html', 'lagebild.html', 'karte.html', 'hilfen.html', 'nachrichten.html',
   'reisewarnungen.html', 'style-sp.css', 'ep-sp-listen.js', 'ep-menue.js', 'ep-warnungen.js', 'ep-wetter.js', 'ep-sonne.js',
