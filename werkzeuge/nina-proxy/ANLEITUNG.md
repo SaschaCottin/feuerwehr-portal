@@ -1,4 +1,4 @@
-# NINA- und DWD-Weiterleitung einrichten (Cloudflare Worker)
+# Weiterleitung einrichten (Cloudflare Worker): NINA, DWD, Reisewarnungen, Hochwasser, Luftverkehr, Presseportal
 
 Damit die Warnlage (`warnungen.html`), „Warnlage kompakt“ im Lagebild und die DWD-Vorhersage (`wetter.html`) live laden.
 
@@ -64,8 +64,19 @@ Test: `https://nina-proxy.<konto>.workers.dev/opendata/travelwarning` zeigt die 
 ```
 Test: `https://nina-proxy.<konto>.workers.dev/hwrlp/api/v1/index` zeigt die Hochwasserlage Rheinland-Pfalz (ca. 60 KB).
 
+### Luftverkehr und Pressemeldungen (seit 03.12.2026)
+Diese Routen sind in `worker.js` enthalten; nach dem Einfügen der neuen Fassung (siehe oben „Worker aktualisieren“) laden:
+- `dashboard-luft.html` (Luftfahrzeuge, Flugwetter) – eingetragen in `ep-dashboard-luft.js` (`proxy:`)
+- die Polizeimeldungen auf `nachrichten.html` und im Dashboard – eingetragen in `ep-regional.js` (`proxy:`)
+
+Tests:
+- `https://nina-proxy.<konto>.workers.dev/adsb/v2/point/50.36/7.59/30` → Luftfahrzeuge um Koblenz (JSON, `ac: […]`)
+- `https://nina-proxy.<konto>.workers.dev/awc/api/data/metar?ids=EDDK,EDFH&format=json` → Flugwetter Köln/Bonn und Hahn
+- `https://nina-proxy.<konto>.workers.dev/presseportal/rss/dienststelle_117715.rss2` → Pressemeldungen Polizeipräsidium Koblenz (RSS)
+
 ## Hinweise
-- Der Worker leitet nur `/api31/…` an `warnung.bund.de`, `/v30/…` an `app-prod-ws.warnwetter.de` `/opendata/travelwarning…` an `www.auswaertiges-amt.de` und `/hwrlp/api/v1/config|index` an `www.hochwasser.rlp.de` weiter – keine offene Weiterleitung.
+- Der Worker leitet nur `/api31/…` an `warnung.bund.de`, `/v30/…` an `app-prod-ws.warnwetter.de` `/opendata/travelwarning…` an `www.auswaertiges-amt.de` `/hwrlp/api/v1/config|index` an `www.hochwasser.rlp.de`, `/adsb/v2/point/…` an `api.adsb.lol`, `/awc/api/data/metar|taf` an `aviationweather.gov` und `/presseportal/rss/dienststelle_<nr>.rss2` an `www.presseportal.de` weiter – keine offene Weiterleitung.
+- Flugzeugpositionen werden 10 Sekunden, Flugwetter und Pressemeldungen 5 Minuten zwischengespeichert.
 - Reisewarnungen werden 30 Minuten zwischengespeichert.
 - Die Vorhersage wird 5 Minuten zwischengespeichert.
 - Die Daten werden 60 Sekunden zwischengespeichert; Warnungen sind also höchstens 1 Minute älter als bei NINA.

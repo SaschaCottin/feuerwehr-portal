@@ -11,9 +11,14 @@
  *   /opendata/travelwarning[/{id}] -> https://www.auswaertiges-amt.de/opendata/...  (Reisewarnungen)
  *   /hwrlp/api/v1/config|index     -> https://www.hochwasser.rlp.de/api/v1/...      (Hochwasser RLP;
  *                                     bei /index werden die Messreihen entfernt: ca. 3 MB -> ca. 60 KB)
+ *   /adsb/v2/point/{lat}/{lon}/{nm} -> https://api.adsb.lol/v2/point/...         (Luftfahrzeuge, ADS-B, ODbL)
+ *   /awc/api/data/metar|taf?ids=…  -> https://aviationweather.gov/api/data/...    (Flugwetter METAR/TAF)
+ *   /presseportal/rss/dienststelle_{nr}.rss2 -> https://www.presseportal.de/rss/... (Pressemeldungen Polizei,
+ *                                     Feuerwehr, Verwaltung)
  *
  * Sicherheit: nur GET/HEAD, keine Zugangsdaten, keine Speicherung; die Daten sind öffentlich.
- * Zwischenspeicher: NINA 60 Sekunden, DWD-Vorhersage und Hochwasser RLP 5 Minuten, Reisewarnungen 30 Minuten.
+ * Zwischenspeicher: NINA 60 Sekunden, DWD-Vorhersage und Hochwasser RLP 5 Minuten, Reisewarnungen 30 Minuten,
+ *                   ADS-B 10 Sekunden, Flugwetter und Presseportal 5 Minuten.
  *
  * Aufruf aus dem Portal:
  *   https://<name>.<konto>.workers.dev/api31/dashboard/071110000000.json
@@ -24,7 +29,12 @@ const ZIELE = [
   { pfad: /^\/v30\/[A-Za-z0-9._\/-]+$/,   ziel: 'https://app-prod-ws.warnwetter.de', abfrage: true, cache: 300 },
   { pfad: /^\/opendata\/travelwarning(\/[0-9]+)?$/, ziel: 'https://www.auswaertiges-amt.de', abfrage: false, cache: 1800 },
   // Hochwassermeldedienst Rheinland-Pfalz: /hwrlp/api/v1/config bzw. /index -> www.hochwasser.rlp.de/api/v1/...
-  { pfad: /^\/hwrlp\/api\/v1\/(config|index)$/, ziel: 'https://www.hochwasser.rlp.de', abfrage: false, cache: 300, praefix: '/hwrlp', kuerzen: true }
+  { pfad: /^\/hwrlp\/api\/v1\/(config|index)$/, ziel: 'https://www.hochwasser.rlp.de', abfrage: false, cache: 300, praefix: '/hwrlp', kuerzen: true },
+  // Luftverkehr: Flugzeuge im Umkreis (adsb.lol, Radius in Seemeilen, höchstens 250) und Flugwetter (NOAA Aviation Weather Center)
+  { pfad: /^\/adsb\/v2\/point\/-?[0-9.]{1,10}\/-?[0-9.]{1,10}\/[0-9]{1,3}$/, ziel: 'https://api.adsb.lol', abfrage: false, cache: 10, praefix: '/adsb' },
+  { pfad: /^\/awc\/api\/data\/(metar|taf)$/, ziel: 'https://aviationweather.gov', abfrage: true, cache: 300, praefix: '/awc' },
+  // Presseportal (news aktuell): RSS-Feeds einzelner Dienststellen
+  { pfad: /^\/presseportal\/rss\/dienststelle_[0-9]{1,8}\.rss2$/, ziel: 'https://www.presseportal.de', abfrage: false, cache: 300, praefix: '/presseportal' }
 ];
 
 const FREIGABE = {
@@ -42,7 +52,7 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === '/' || url.pathname === '') {
-      return new Response('NINA-Weiterleitung Feuerwehr-Portal: bereit (NINA + DWD + AA + HW-RLP)', { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...FREIGABE } });
+      return new Response('NINA-Weiterleitung Feuerwehr-Portal: bereit (NINA + DWD + AA + HW-RLP + ADS-B + AWC + Presseportal)', { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...FREIGABE } });
     }
 
     const regel = ZIELE.find(r => r.pfad.test(url.pathname));
@@ -68,7 +78,7 @@ export default {
       let quelle;
       try {
         quelle = await fetch(zielUrl, {
-          headers: { 'Accept': 'application/json', 'User-Agent': 'Feuerwehr-Portal Weiterleitung' },
+          headers: { 'Accept': regel.praefix === '/presseportal' ? 'application/rss+xml, application/xml' : 'application/json', 'User-Agent': 'Feuerwehr-Portal Weiterleitung' },
           cf: { cacheTtl: regel.cache }
         });
       } catch (e) {
