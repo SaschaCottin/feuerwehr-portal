@@ -233,7 +233,7 @@ var EP_BAHNHOF = {
     var basisPfad = (document.currentScript && document.currentScript.src) ? document.currentScript.src.replace(/[^\/]*$/, '') : '';
 
     // Doppelklick-Fassung: Datendatei nachladen, falls Datenbank.js sie nicht schon eingebunden hat
-    if (location.protocol === 'file:' && !ausEpDaten()) {
+    if ((location.protocol === 'file:' || /\.github\.io$/i.test(location.hostname)) && !ausEpDaten()) {
         document.write('<script src="' + basisPfad + encodeURI(K.datei) + '" ' +
             'onerror="window.epBahnhofDateiFehlt = true"><\/script>');
     }
@@ -302,7 +302,7 @@ var EP_BAHNHOF = {
     }
 
     function ladeBahnhoefe() {
-        if (location.protocol === 'file:') {
+        if ((location.protocol === 'file:' || /\.github\.io$/i.test(location.hostname))) {
             var daten = ausEpDaten();
             if (!daten) {
                 return Promise.reject(new Error(window.epBahnhofDateiFehlt
@@ -316,7 +316,7 @@ var EP_BAHNHOF = {
 
     // Beliebige Quelle {liste, datei, quelle, felder}: SharePoint-Liste bzw. Datendatei nachladen
     function ladeQuelle(cfg) {
-        if (location.protocol !== 'file:') return ladeListe(cfg.liste, cfg.felder);
+        if (!(location.protocol === 'file:' || /\.github\.io$/i.test(location.hostname))) return ladeListe(cfg.liste, cfg.felder);
         return new Promise(function (ok, fehler) {
             var vorhanden = ausEpDaten(cfg.quelle, cfg.liste);
             if (vorhanden) return ok(vorhanden);
@@ -337,7 +337,7 @@ var EP_BAHNHOF = {
         var S = K.strecken;
         if (!S || !(S.liste || S.datei)) return Promise.resolve([]);
         if (streckenPromise) return streckenPromise;
-        if (location.protocol === 'file:') {
+        if ((location.protocol === 'file:' || /\.github\.io$/i.test(location.hostname))) {
             streckenPromise = new Promise(function (ok, fehler) {
                 var vorhanden = ausEpDaten(S.quelle, S.liste);
                 if (vorhanden) return ok(vorhanden);

@@ -5,7 +5,8 @@
  *     <script src="ep-sp-listen.js"></script>
  *     <script src="ep-menue.js"></script>
  *
- *   - Aufruf per Doppelklick (file://, DFS-Ablage): es wird wie bisher Datenbank.js geladen,
+ *   - Aufruf per Doppelklick (file://, DFS-Ablage)
+ *     (ebenso auf GitHub Pages, *.github.io): es wird wie bisher Datenbank.js geladen,
  *     die Daten kommen aus den Daten_*.js. Die SharePoint-Einstellungen unten spielen keine Rolle.
  *   - Aufruf über SharePoint (http/https): die Daten werden direkt aus den SharePoint-Listen
  *     gelesen. Ein Export ist nicht nötig; Änderungen sind nach dem Neuladen sichtbar.
@@ -69,7 +70,7 @@ var EP_SP_LISTEN = {
             'onerror="console.warn(\'Einsatzportal - Datei fehlt: \' + this.src)"><\/script>');
     }
 
-    if (location.protocol === 'file:') {
+    if ((location.protocol === 'file:' || /\.github\.io$/i.test(location.hostname))) {
         ladeDatenbankJs();
         return;
     }
