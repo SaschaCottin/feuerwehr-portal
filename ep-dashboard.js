@@ -498,7 +498,7 @@ var EP_DASHBOARD = {
     // -----------------------------------------------------------------
     var karte = null, radar = null;
     function baueKarte() {
-        if (!window.L || !$('ep-dbKarte') || karte) return;
+        if (!window.L || !gibt('ep-dbKarte') || karte) return;   // Seiten ohne Karte (z. B. Nachrichten)
         var el = gibt('ep-dbKarte'), ebenen = (el.getAttribute('data-ebenen') || 'warn,radar').split(',');
         karte = L.map('ep-dbKarte', { zoomControl: !!el.getAttribute('data-zoom'), attributionControl: true, scrollWheelZoom: false })
             .setView([D.ort.lat, D.ort.lon], +(el.getAttribute('data-zoom') || 8));

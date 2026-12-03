@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal - Dashboard Nachrichten</title>
+  <!--
+    Feuerwehr-Portal – DASHBOARD NACHRICHTEN (Lagefeld, Doppelklick-Fassung und GitHub Pages)
+    Meldungen von Polizei, Stadt Koblenz/Feuerwehr und Lokalmedien sowie tagesschau RLP auf einen Blick;
+    Quellen und Schlagworte in ep-regional.js (EP_REGIONAL). Polizeimeldungen laufen über den Cloudflare-Worker.
+  -->
+
+  <link rel="stylesheet" href="leaflet.css">
+  <link rel="stylesheet" href="style-sp.css?v=20261203f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#b71c1c">
+  <link rel="icon" href="fw-logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+  </style>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js oder ep-dashboard.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js?v=20261203f"></script>
+  <script src="ep-menue.js?v=20261203f"></script>
+  <!-- Einstellungen der Einzelseiten (deren Seitenaufbau startet hier nicht) -->
+  <script src="ep-warnungen.js?v=20261203f"></script>
+  <script src="ep-wetter.js?v=20261203f"></script>
+  <script src="ep-lagebild.js?v=20261203f"></script>
+  <script src="ep-nachrichten.js?v=20261203f"></script>
+  <script src="ep-sonne.js?v=20261203f"></script>
+  <!-- Kartenbibliothek (lokal, sonst aus dem Internet) -->
+  <script src="leaflet.js"></script>
+  <script>
+  if (!window.L) {
+    document.write('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">');
+    document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
+  }
+  </script>
+  <!-- Dashboard -->
+  <script src="ep-dashboard.js?v=20261203j"></script>
+  <script src="ep-regional.js?v=20261203k"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <img class="fw-wappen" src="fw-logo.png" alt="Feuerwehr – Löschen, Retten, Bergen, Schützen – zur Startseite">
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle"><span class="ep-untertitel">Freiwillige Feuerwehr Koblenz – Einheit 39 Güls</span><span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper ep-breit ep-db-seite">
+    <main class="db-main ep-db" data-lage="nachrichten">
+
+      <div class="ep-db-leiste">
+        <div class="ep-db-leiste-titel"><span class="ep-db-live"></span>Lage-Dashboard Nachrichten <small>Koblenz und Umgebung</small></div>
+        <nav class="ep-db-tabs"><a href="dashboard.html">Gesamtlage</a><a href="dashboard-hochwasser.html">Hochwasser</a><a href="dashboard-waldbrand.html">Waldbrand</a><a href="dashboard-verkehr.html">Verkehr</a><a href="dashboard-bahn.html">Bahn</a><a href="dashboard-luft.html">Luft</a><a href="dashboard-nachrichten.html" class="aktiv">Nachrichten</a></nav>
+        <div class="ep-db-uhr"><b id="ep-dbUhr">--:--</b><span id="ep-dbDatum"></span></div>
+        <div class="ep-db-leiste-rechts">
+          <span class="ep-db-stand" id="ep-dbStand"></span>
+          <button type="button" class="ep-db-knopf" id="ep-dbNeuLaden" title="Jetzt aktualisieren">⟳ Aktualisieren</button>
+          <button type="button" class="ep-db-knopf" id="ep-dbVollbild" title="Vollbild für Lagemonitor">⛶ Vollbild</button>
+        </div>
+      </div>
+
+      <div class="ep-db-gitter ep-db-vier" id="ep-dbKpis">
+        <a class="ep-db-kachel ep-db-kpi" id="ep-nmGesamt" href="nachrichten.html#ep-regional"><div class="ep-db-titel">Meldungen 24 h</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a class="ep-db-kachel ep-db-kpi" id="ep-nmSignal" href="nachrichten.html#ep-regional"><div class="ep-db-titel">Einsatzbezug</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a class="ep-db-kachel ep-db-kpi" id="ep-nmPolizei" href="nachrichten.html#ep-regional"><div class="ep-db-titel">Polizei</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a class="ep-db-kachel ep-db-kpi" id="ep-nmStadt" href="nachrichten.html#ep-regional"><div class="ep-db-titel">Stadt · Feuerwehr</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <section class="ep-db-kachel ep-db-panel ep-db-w7"><div class="ep-db-ptitel"><span>Meldungen der letzten 3 Tage</span><a class="ep-db-mehr" href="nachrichten.html#ep-regional">Alle Meldungen ›</a></div><div class="ep-db-grafik" id="ep-nmVerlauf"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w5 ep-db-h1"><div class="ep-db-ptitel"><span>Meldungen mit Einsatzbezug</span><a class="ep-db-mehr" href="nachrichten.html#ep-regional">Alle ›</a></div><div class="ep-db-text" id="ep-nmSignalListe"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w6 ep-db-h1"><div class="ep-db-ptitel"><span>Polizei (Presseportal)</span><a class="ep-db-mehr" href="https://www.presseportal.de/blaulicht/r/Koblenz" target="_blank" rel="noopener">Presseportal ›</a></div><div class="ep-db-text" id="ep-nmPolizeiListe"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w6 ep-db-h1"><div class="ep-db-ptitel"><span>Stadt Koblenz · Feuerwehr</span><a class="ep-db-mehr" href="https://www.koblenz.de/rathaus/verwaltung/feuerwehr/pressemitteilungen-amt-37/pressemitteilungen-2026/" target="_blank" rel="noopener">Pressemitteilungen Feuerwehr ›</a></div><div class="ep-db-text" id="ep-nmStadtListe"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w6 ep-db-h1"><div class="ep-db-ptitel"><span>Lokalmedien (SWR)</span><a class="ep-db-mehr" href="https://www.swr.de/swraktuell/rheinland-pfalz/koblenz/index.html" target="_blank" rel="noopener">SWR Koblenz ›</a></div><div class="ep-db-text" id="ep-nmMedienListe"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w6 ep-db-h1"><div class="ep-db-ptitel"><span>tagesschau Rheinland-Pfalz</span><a class="ep-db-mehr" href="nachrichten.html">Nachrichten ›</a></div><div class="ep-db-text" id="ep-dbNews"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <a class="ep-db-kachel ep-db-kpi" id="ep-dbNina" href="warnungen.html"><div class="ep-db-titel">Warnungen NINA</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a class="ep-db-kachel ep-db-kpi" id="ep-dbDwd" href="wetter.html"><div class="ep-db-titel">Wetterwarnungen DWD</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <section class="ep-db-kachel ep-db-panel ep-db-w6"><div class="ep-db-ptitel"><span>Quellen (3 Tage)</span><a class="ep-db-mehr" href="nachrichten.html">Nachrichten ›</a></div><div class="ep-db-text" id="ep-nmQuellen"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w12"><div class="ep-db-ptitel"><span>Kanäle von Feuerwehr, Polizei, Verwaltung und Presse (Facebook, Instagram … nur als Link)</span></div><div class="ep-db-text" id="ep-nmKanaele"></div></section>
+      </div>
+
+    </main>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Daten: Presseportal/news aktuell (Polizei), Stadt Koblenz (über kowelenz.social), SWR Aktuell, tagesschau (ARD-aktuell), BBK (NINA), DWD – ohne Gewähr.
+  </footer>
+
+</div>
+
+</body>
+</html>

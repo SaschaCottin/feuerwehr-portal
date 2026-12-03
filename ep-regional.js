@@ -32,7 +32,7 @@ var EP_REGIONAL = {
     // Meldungen landesweiter Quellen (filter: true) nur mit einem dieser Orte zeigen
     orte: /koblenz|lahnstein|andernach|neuwied|mayen|bendorf|vallendar|boppard|bad ems|cochem|mosel|westerwald|hunsrück|eifel|rhein-lahn|mayen-koblenz|weißenthurm|mülheim-kärlich|lahn/i,
     // Schlagworte hervorheben
-    signal: /brand|feuer|explosion|unfall|verletzt|tot|sperrung|gesperrt|evakuier|bombe|blindgänger|gefahrstoff|gas|hochwasser|vermisst|großeinsatz|rettung/i,
+    signal: /brand|feuer(?!werkskörper)|explosion|unfall|verletzt|tote?n?|getötet|sperrung|gesperrt|evakuier|bombe|blindgänger|gefahrstoff|gasaustritt|gasgeruch|hochwasser|vermisst|großeinsatz|rettung|reanimation/i,
     stunden: 72,              // ältere Meldungen ausblenden
     // Social-Media-Kanäle (nur Links – Facebook, Instagram und X lassen sich ohne Anmeldung nicht auslesen)
     kanaele: [
@@ -237,6 +237,86 @@ var EP_REGIONAL = {
             }).then(null, function (e) { B.fehlerKachel('ep-dbRegional', e); });
         });
     }
+
+    // -----------------------------------------------------------------
+    // Lagefeld-Dashboard Nachrichten (dashboard-nachrichten.html, main data-lage="nachrichten")
+    // -----------------------------------------------------------------
+    var KATS = ['Polizei', 'Feuerwehr', 'Verwaltung', 'Medien'];
+    // Ort aus Polizeimeldungen: „Dierdorf (ots) - …“
+    function ortVon(m) { var o = /^([A-ZÄÖÜ][^()\n]{1,40}?)\s*\(ots\)/.exec(m.text || ''); return o ? o[1].replace(/\s*\/.*$/, '').trim() : ''; }
+    function stundenBalken(liste, stunden, schritt) {
+        var W = 600, H = 150, l = 26, r = 6, ob = 10, u = 22, n = Math.ceil(stunden / schritt), jetzt = Date.now();
+        var faecher = [];
+        for (var i = 0; i < n; i++) { var f = {}; KATS.forEach(function (k) { f[k] = 0; }); faecher.push(f); }
+        liste.forEach(function (m) {
+            var i = n - 1 - Math.floor((jetzt - m.zeit) / (schritt * 3600e3));
+            if (i >= 0 && i < n && faecher[i][m.quelle.kategorie] != null) faecher[i][m.quelle.kategorie]++;
+        });
+        var max = Math.max.apply(null, faecher.map(function (f) { return KATS.reduce(function (s, k) { return s + f[k]; }, 0); }).concat([2]));
+        var bw = (W - l - r) / n, s = '<svg class="ep-db-diagramm" viewBox="0 0 ' + W + ' ' + H + '" style="height:' + H + 'px" preserveAspectRatio="none">';
+        for (var g = 0; g <= 2; g++) { var y = ob + (H - ob - u) * g / 2; s += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '" class="gitter"/><text x="' + (l - 4) + '" y="' + (y + 3) + '" text-anchor="end" class="achse">' + Math.round(max * (2 - g) / 2) + '</text>'; }
+        faecher.forEach(function (f, i) {
+            var y0 = H - u;
+            KATS.forEach(function (k) {
+                if (!f[k]) return;
+                var h = f[k] / max * (H - ob - u);
+                y0 -= h;
+                s += '<rect x="' + (l + i * bw + 1).toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + Math.max(1, bw - 2).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + KAT_FARBE[k] + '"><title>' + f[k] + ' ' + k + '</title></rect>';
+            });
+            var t = new Date(jetzt - (n - 1 - i) * schritt * 3600e3);
+            if (i % Math.ceil(n / 8) === 0 || i === n - 1) s += '<text x="' + (l + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" class="achse">' + (i === n - 1 ? 'jetzt' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][t.getDay()] + ' ' + t.getHours() + 'h') + '</text>';
+        });
+        return s + '</svg><div class="ep-db-legende">' + KATS.map(function (k) { return '<span><i class="ep-db-farbe" style="background:' + KAT_FARBE[k] + '"></i>' + k + '</span>'; }).join('') + '<span>je ' + schritt + ' Stunden</span></div>';
+    }
+    function dbZeile(m, mitQuelle) {
+        var ort = ortVon(m);
+        return '<li><span class="ep-db-ab klein" style="border-color:' + (KAT_FARBE[m.quelle.kategorie] || '#475569') + '">' + esc(mitQuelle ? m.quelle.name : (ort || m.quelle.name)) + '</span> ' +
+            (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener"><b>' + markiere(m.titel) + '</b></a>' : '<b>' + markiere(m.titel) + '</b>') +
+            '<span class="ep-wn-meta"> · ' + esc(zeitText(m.zeit)) + (mitQuelle && ort ? ' · ' + esc(ort) : '') + '</span></li>';
+    }
+    function nachrichtenDashboard() {
+        var B = window.epDb, main = document.querySelector('main.ep-db');
+        if (!B || !main || main.getAttribute('data-lage') !== 'nachrichten') return;
+        B.ninaFilter = function () { return true; }; B.ninaText = 'Warnmeldung';
+        B.zusatz.push(function () {
+            return ladeAlle().then(function (r) {
+                var alle = r.meldungen, tag = Date.now() - 24 * 3600e3;
+                var h24 = alle.filter(function (m) { return m.zeit.getTime() > tag; });
+                function kat(liste, k) { return liste.filter(function (m) { return m.quelle.kategorie === k; }); }
+                var signal = alle.filter(function (m) { return K.signal.test(m.titel); });
+                var sig24 = signal.filter(function (m) { return m.zeit.getTime() > tag; });
+                var pol = kat(h24, 'Polizei'), verw = kat(h24, 'Verwaltung').concat(kat(h24, 'Feuerwehr')), med = kat(h24, 'Medien');
+                B.kachel('ep-nmGesamt', { wert: h24.length, stufe: '', grafik: B.stufenBalken([['Polizei', pol.length, 'mittel'], ['Stadt/Feuerwehr', verw.length, 'blau'], ['Medien', med.length, 'ok']]),
+                    info: 'Meldungen in 24 h aus ' + Object.keys(r.status).filter(function (k) { return r.status[k] === 'ok'; }).length + ' von ' + Object.keys(r.status).length + ' Quellen' });
+                B.kachel('ep-nmSignal', { wert: sig24.length, stufe: sig24.length >= 4 ? 'mittel' : sig24.length ? 'gering' : 'ok',
+                    info: 'mit Einsatzbezug (Brand, Unfall, Sperrung …) in 24 h' + (sig24[0] ? '<br><b>' + esc(sig24[0].titel.slice(0, 80)) + '</b>' : '') });
+                B.kachel('ep-nmPolizei', { wert: pol.length, stufe: '', info: 'Polizeimeldungen 24 h' + (pol[0] ? '<br>' + esc(pol[0].titel.slice(0, 80)) : '') });
+                B.kachel('ep-nmStadt', { wert: verw.length, stufe: '', info: 'Stadt Koblenz / Feuerwehr 24 h' + (verw[0] ? '<br>' + esc(verw[0].titel.slice(0, 80)) : '<br>' + (kat(alle, 'Verwaltung')[0] ? 'zuletzt: ' + esc(kat(alle, 'Verwaltung')[0].titel.slice(0, 60)) : '')) });
+                B.$('ep-nmVerlauf').innerHTML = stundenBalken(alle, 72, 6);
+                function liste(l, mitQuelle, leer) { return l.length ? '<ul class="ep-db-liste">' + l.slice(0, 12).map(function (m) { return dbZeile(m, mitQuelle); }).join('') + '</ul>' : '<div class="ep-db-leer ok">' + leer + '</div>'; }
+                B.$('ep-nmSignalListe').innerHTML = liste(signal, true, 'Keine Meldungen mit Einsatzbezug in den letzten ' + K.stunden + ' Stunden.');
+                B.$('ep-nmPolizeiListe').innerHTML = liste(kat(alle, 'Polizei'), false, 'Keine Polizeimeldungen.');
+                B.$('ep-nmStadtListe').innerHTML = liste(kat(alle, 'Verwaltung').concat(kat(alle, 'Feuerwehr')).sort(function (a, b) { return b.zeit - a.zeit; }), true, 'Keine Meldungen der Stadt.');
+                B.$('ep-nmMedienListe').innerHTML = liste(kat(alle, 'Medien'), true, 'Keine Meldungen der Lokalmedien.');
+                // Meldungen je Quelle (72 h) und Orte aus den Polizeimeldungen
+                var je = {}, orte = {};
+                alle.forEach(function (m) { je[m.quelle.name] = (je[m.quelle.name] || 0) + 1; var o = ortVon(m); if (o) orte[o] = (orte[o] || 0) + 1; });
+                var qn = K.quellen.map(function (q) { return q.name; }), qmax = Math.max.apply(null, qn.map(function (n) { return je[n] || 0; }).concat([1]));
+                B.$('ep-nmQuellen').innerHTML = '<div class="ep-db-hbalken breit">' + qn.map(function (n) {
+                    var q = K.quellen.filter(function (x) { return x.name === n; })[0], ok = r.status[n] === 'ok';
+                    return '<div class="z"><b title="' + esc(ok ? n : r.status[n]) + '">' + esc(n) + '</b><span class="b">' + (ok ? (je[n] ? '<i style="width:' + (je[n] / qmax * 100).toFixed(1) + '%;background:' + KAT_FARBE[q.kategorie] + ';color:#fff">' + je[n] + '</i>' : '') : '<em class="ep-wn-meta">nicht erreichbar</em>') + '</span><span class="s">' + (ok ? je[n] || 0 : '–') + '</span></div>';
+                }).join('') + '</div>' + (Object.keys(orte).length ? '<div class="ep-db-klein-text"><b>Orte in Polizeimeldungen:</b> ' + Object.keys(orte).sort(function (a, b) { return orte[b] - orte[a]; }).slice(0, 15).map(function (o) { return esc(o) + (orte[o] > 1 ? ' (' + orte[o] + ')' : ''); }).join(', ') + '</div>' : '');
+            }).then(null, function (e) {
+                ['ep-nmGesamt', 'ep-nmSignal', 'ep-nmPolizei', 'ep-nmStadt'].forEach(function (id) { B.fehlerKachel(id, e); });
+            });
+        });
+        // Kanäle (nur Links)
+        var box = document.getElementById('ep-nmKanaele');
+        if (box) box.innerHTML = '<ul class="ep-db-liste">' + K.kanaele.map(function (k) {
+            return '<li><b>' + esc(k.name) + '</b><div class="ep-db-klein-text">' + k.links.map(function (l) { return '<a href="' + esc(sicher(l[1])) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join(' · ') + '</div></li>';
+        }).join('') + '</ul>';
+    }
+    if (window.epDb) window.epDb.start.push(nachrichtenDashboard);
 
     window.epRegional = { ladeAlle: ladeAlle };
     function start() { seite(); }
