@@ -43,6 +43,7 @@ var EP_REGIONAL = {
             ['Facebook (Stadt)', 'https://www.facebook.com/koblenz.stadt/'], ['Instagram (Stadt)', 'https://www.instagram.com/koblenz.stadt/'],
             ['Webseite', 'https://www.koblenz.de/rathaus/verwaltung/feuerwehr'], ['X (Archiv bis 2025)', 'https://x.com/FWKoblenz']] },
         { name: 'Freiwillige Feuerwehr Koblenz – Einheiten', links: [
+            ['Güls (Facebook)', 'https://www.facebook.com/p/Freiwillige-Feuerwehr-Koblenz-G%C3%BCls-61566196283225/'],
             ['Karthause (Facebook)', 'https://www.facebook.com/feuerwehrkarthause/'], ['Karthause (Instagram)', 'https://www.instagram.com/feuerwehr_koblenz_karthause/'],
             ['Ehrenbreitstein', 'https://www.facebook.com/FFEhrenbreitstein/'], ['Horchheim', 'https://www.facebook.com/people/Freiwillige-Feuerwehr-Koblenz-Horchheim/100064801386624/'],
             ['Arenberg/Immendorf', 'https://www.facebook.com/p/Freiwillige-Feuerwehr-Koblenz-ArenbergImmendorf--100064380291339/'],
