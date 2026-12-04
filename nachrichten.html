@@ -6,15 +6,15 @@
   <title>Feuerwehr-Portal - Nachrichten</title>
   <!--
     Einsatzportal – NACHRICHTEN (Doppelklick-Fassung und SharePoint)
-    Aktuelle Nachrichten live aus der Tagesschau-API von ARD-aktuell (bund.dev), ohne API-Schlüssel:
-    Eilmeldungen, Nachrichten aus den Bundesländern im Bereich (Rheinland-Pfalz; Nordrhein-Westfalen und Hessen zuschaltbar)
-    und bundesweit nach Ressort. Nur Überschrift und erster Satz, der Artikel öffnet auf tagesschau.de.
-    Bundesländer, Ressorts und Schnittstellenadresse: Konfiguration oben in ep-nachrichten.js.
+    Alle Meldungen in EINER Liste, unabhängig von der Quelle, neueste oben: tagesschau (Tagesschau-API, bund.dev;
+    Rheinland-Pfalz, NRW und Hessen zuschaltbar, dazu bundesweit) sowie Polizei, Stadt Koblenz und SWR (ep-regional.js).
+    Nur Überschrift und erster Satz, der Artikel öffnet beim Absender.
+    Bundesländer und Schnittstellenadresse: oben in ep-nachrichten.js; regionale Quellen: oben in ep-regional.js.
     Nutzungsbedingungen: private, nicht-kommerzielle Nutzung, höchstens 60 Abrufe pro Stunde.
-    Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-nachrichten.js, style-sp.css
+    Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-nachrichten.js, ep-regional.js, style-sp.css
   -->
 
-  <link rel="stylesheet" href="style-sp.css?v=20261203f">
+  <link rel="stylesheet" href="style-sp.css?v=20261204a">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#b71c1c">
   <link rel="icon" href="fw-logo.png" type="image/png">
@@ -45,9 +45,9 @@
   <script src="ep-sp-listen.js?v=20261203f"></script>
   <script src="ep-menue.js?v=20261203f"></script>
   <!-- Nachrichten: Seite (ep-nachrichten.js) -->
-  <script src="ep-nachrichten.js?v=20261203f"></script>
+  <script src="ep-nachrichten.js?v=20261204a"></script>
   <!-- Regionale Meldungen: Lokalmedien, Polizei, Verwaltung (ep-regional.js) -->
-  <script src="ep-regional.js?v=20261203k"></script>
+  <script src="ep-regional.js?v=20261204a"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -87,10 +87,10 @@
           <button type="button" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-nrNeuLaden">Aktualisieren</button>
           <a class="ep-bhf-knopf" href="https://www.tagesschau.de/" target="_blank" rel="noopener">tagesschau.de</a>
         </div>
-        <p>Aktuelle Nachrichten der tagesschau aus den Bundesländern im Bereich und bundesweit nach Ressort,
-          dazu Meldungen von Polizei, Stadt Koblenz und SWR Studio Koblenz &ndash;
-          live aus der Tagesschau-Schnittstelle (bund.dev). Die Seite lädt sich alle 15 Minuten neu.
-          Eine Überschrift anklicken, um den Artikel auf tagesschau.de zu öffnen.</p>
+        <p>Alle Meldungen in einer Liste, unabhängig von der Quelle und nach Zeit sortiert, die neueste steht oben:
+          Polizei, Stadt Koblenz/Feuerwehr, SWR Studio Koblenz und die tagesschau aus Rheinland-Pfalz und bundesweit.
+          Das farbige Label zeigt die Art der Quelle, daneben steht der Absender. Die Seite lädt sich alle 15 Minuten neu.
+          Eine Überschrift anklicken, um die Meldung beim Absender zu öffnen.</p>
         <div class="ep-lb-statusleiste" id="ep-nrStatus" aria-live="polite"></div>
       </section>
 
@@ -98,38 +98,22 @@
         <div class="card ep-nr-eilkasten" id="ep-nrEil" hidden></div>
       </section>
 
-      <section class="ep-wn-abschnitt">
-        <h2 class="section-title">Aus der Region</h2>
-        <div class="ep-wn-region-auswahl" id="ep-nrRegionAuswahl"></div>
-        <div id="ep-nrRegionHinweis"></div>
-        <div class="ep-wn-regionen" id="ep-nrRegionen"></div>
-      </section>
-
       <section class="ep-wn-abschnitt" id="ep-regional">
-        <h2 class="section-title">Koblenz und Umgebung: Polizei, Verwaltung, Lokalmedien <span class="ep-wn-treffer" id="ep-rgStand"></span></h2>
+        <h2 class="section-title">Alle Meldungen <span class="ep-wn-treffer" id="ep-nrTreffer"></span></h2>
         <div class="ep-wn-filter">
-          <div class="ep-wn-quellen" id="ep-rgFilter" role="group" aria-label="Kategorie"></div>
-          <input type="search" id="ep-rgSuche" class="search-input ep-wn-suche" placeholder="Filtern: Ort, Straße, Stichwort …" aria-label="Regionale Meldungen filtern">
-          <button type="button" class="ep-bhf-knopf" id="ep-rgNeuLaden">Aktualisieren</button>
+          <div class="ep-wn-quellen" id="ep-nrFilter" role="group" aria-label="Kategorie"></div>
+          <input type="search" id="ep-nrSuche" class="search-input ep-wn-suche" placeholder="Filtern: Ort, Straße, Stichwort …" aria-label="Meldungen filtern">
         </div>
-        <div id="ep-rgHinweis"></div>
-        <div class="card" id="ep-rgListe"><div class="empty-message">Wird geladen …</div></div>
+        <div class="ep-wn-region-auswahl" id="ep-nrRegionAuswahl"></div>
+        <div id="ep-nrHinweis"></div>
+        <div class="card" id="ep-nrListe"><div class="empty-message">Wird geladen …</div></div>
       </section>
 
       <section class="ep-wn-abschnitt">
         <h2 class="section-title">Kanäle von Verwaltung, Polizei, Feuerwehr und Presse</h2>
         <p class="ep-rg-erkl">Facebook, Instagram, X und WhatsApp-Kanäle lassen sich ohne Anmeldung nicht automatisch auslesen – hier die offiziellen Kanäle zum direkten Öffnen.
-          Pressemeldungen der Polizei (Presseportal), der Stadt Koblenz und des SWR erscheinen oben automatisch.</p>
+          Pressemeldungen der Polizei (Presseportal), der Stadt Koblenz und des SWR erscheinen automatisch in der Liste oben.</p>
         <div id="ep-rgKanaele"></div>
-      </section>
-
-      <section class="ep-wn-abschnitt">
-        <h2 class="section-title">Bundesweit <span class="ep-wn-treffer" id="ep-nrTreffer"></span></h2>
-        <div class="ep-wn-filter">
-          <div class="ep-wn-quellen" id="ep-nrRessorts" role="group" aria-label="Ressort"></div>
-          <input type="search" id="ep-nrSuche" class="search-input ep-wn-suche" placeholder="Filtern: Stichwort, Ort, Thema …" aria-label="Nachrichten filtern">
-        </div>
-        <div class="card" id="ep-nrBund"><div class="empty-message">Wird geladen …</div></div>
       </section>
 
     </main>

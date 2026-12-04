@@ -1,7 +1,7 @@
 /*
  * ep-regional.js – Regionale Meldungen und Behörden-Kanäle (nachrichten.html, Kachel im Dashboard)
  *
- * Eine gemeinsame Zeitleiste aus
+ * Regionale Meldungen aus
  *   - Lokalmedien (RSS):            SWR Aktuell Studio Koblenz, SWR Aktuell Rheinland-Pfalz
  *   - Polizei (Presseportal-RSS):   Präsidium, Direktionen und Verkehrsdirektion rund um Koblenz
  *   - Verwaltung (Fediverse):       Pressemeldungen der Stadt Koblenz (inoffizieller Bot auf kowelenz.social)
@@ -196,9 +196,12 @@ var EP_REGIONAL = {
         }).join('') + '</div>';
     }
     function seite() {
+        // Kanäle (nur Links) immer zeichnen, wenn der Platz dafür da ist
+        zeichneKanaele();
+        // Eigene Liste nur, wenn die Seite sie vorsieht (nachrichten.html zeigt die Meldungen
+        // inzwischen in der gemeinsamen Liste von ep-nachrichten.js, über window.epRegional.ladeAlle)
         if (!document.getElementById('ep-rgListe')) return;
         try { zuletztGesehen = +localStorage.getItem(GESEHEN_KEY) || 0; } catch (e) {}
-        zeichneKanaele();
         function laden() {
             document.getElementById('ep-rgStand').textContent = 'wird geladen …';
             ladeAlle().then(function () {
@@ -318,7 +321,7 @@ var EP_REGIONAL = {
     }
     if (window.epDb) window.epDb.start.push(nachrichtenDashboard);
 
-    window.epRegional = { ladeAlle: ladeAlle };
+    window.epRegional = { ladeAlle: ladeAlle, signal: K.signal, farben: KAT_FARBE };
     function start() { seite(); }
     // Dashboard: vor dessen Start anmelden (ep-dashboard.js startet bei DOMContentLoaded)
     if (window.epDb) (window.epDb.start = window.epDb.start || []).push(dashboard);

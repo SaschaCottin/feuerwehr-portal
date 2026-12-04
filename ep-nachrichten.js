@@ -5,6 +5,7 @@
  *     <script src="ep-sp-listen.js"></script>
  *     <script src="ep-menue.js"></script>
  *     <script src="ep-nachrichten.js"></script>
+ *     <script src="ep-regional.js"></script>      (regionale Quellen, optional)
  *
  * Datenquelle: Tagesschau-API von ARD-aktuell (dokumentiert auf https://tagesschau.api.bund.dev/),
  * öffentlich, ohne Anmeldung und ohne API-Schlüssel:
@@ -15,8 +16,12 @@
  * Nutzungsbedingungen (laut bund.dev): Nutzung nur für private, nicht-kommerzielle Zwecke,
  * höchstens 60 Abrufe pro Stunde. Die Seite zeigt daher nur Überschrift, Dachzeile und ersten Satz
  * mit Verweis auf den Artikel auf tagesschau.de, keine Bilder oder Videos (urheberrechtlich geschützt),
- * und ruft selten ab: je Aktualisierung 1 Abruf bundesweit + 1 je eingeschaltetem Bundesland,
- * Ressorts erst beim Anklicken. Bei 15 Minuten Takt und 3 Bundesländern sind das 16 Abrufe pro Stunde.
+ * und ruft selten ab: je Aktualisierung 1 Abruf bundesweit + 1 je eingeschaltetem Bundesland. Bei 15 Minuten Takt und 3 Bundesländern sind das 16 Abrufe pro Stunde.
+ *
+ * Seite nachrichten.html: EINE gemeinsame Liste aller Meldungen, unabhängig von der Quelle,
+ * nach Zeit sortiert (neueste oben). Darin stehen die tagesschau-Nachrichten (bundesweit und aus den
+ * eingeschalteten Bundesländern) und die regionalen Meldungen aus ep-regional.js (Polizei,
+ * Stadt Koblenz/Feuerwehr, SWR). Jede Meldung trägt Kategorie und Quelle als Label.
  *
  * Die Abfragen laufen im Browser. Die Adressen aus "api" werden der Reihe nach probiert; die erste,
  * die antwortet, wird für den Rest des Seitenbesuchs verwendet. Fällt die Schnittstelle aus
@@ -29,23 +34,12 @@
 var EP_NACHRICHTEN = {
     api: ['https://www.tagesschau.de/api2u'],
 
-    // Bundesländer für "Aus der Region" (Nummer laut Tagesschau-API).
+    // Bundesländer, deren tagesschau-Nachrichten in die Liste kommen (Nummer laut Tagesschau-API).
     // aktiv: false = zunächst ausgeblendet, per Schalter auf der Seite zuschaltbar.
     regionen: [
         { nr: 11, name: 'Rheinland-Pfalz' },
         { nr: 10, name: 'Nordrhein-Westfalen', aktiv: false },
         { nr: 7,  name: 'Hessen', aktiv: false }
-    ],
-
-    // Ressorts für den Abschnitt "Bundesweit" (pfad: Wert für ?ressort=, leer = alle)
-    ressorts: [
-        { pfad: '',             name: 'Alle' },
-        { pfad: 'inland',       name: 'Inland' },
-        { pfad: 'ausland',      name: 'Ausland' },
-        { pfad: 'wirtschaft',   name: 'Wirtschaft' },
-        { pfad: 'investigativ', name: 'Investigativ' },
-        { pfad: 'wissen',       name: 'Wissen' },
-        { pfad: 'sport',        name: 'Sport' }
     ],
 
     webseite: 'https://www.tagesschau.de/',
@@ -54,10 +48,8 @@ var EP_NACHRICHTEN = {
     aktualisieren: 900,
     // Zeitlimit je Abruf in Sekunden
     zeitlimit: 15,
-    // So viele Nachrichten je Bundesland zunächst zeigen (Rest aufklappbar)
-    meldungen: 6,
-    // So viele Nachrichten bundesweit zunächst zeigen
-    zeilen: 30
+    // So viele Meldungen zunächst zeigen (Rest per Knopf "weitere anzeigen")
+    zeilen: 40
 };
 
 (function () {
@@ -147,28 +139,84 @@ var EP_NACHRICHTEN = {
         }).filter(Boolean).sort(function (a, b) { return String(b.zeit).localeCompare(String(a.zeit)); });
     }
 
-    var RESSORT_NAME = {};
-    (K.ressorts || []).forEach(function (r) { if (r.pfad) RESSORT_NAME[r.pfad] = r.name; });
+    var RESSORT_NAME = { inland: 'Inland', ausland: 'Ausland', wirtschaft: 'Wirtschaft', sport: 'Sport', investigativ: 'Investigativ', wissen: 'Wissen', video: 'Video' };
 
-    function zeile(m, mitRessort) {
-        var titel = esc(m.titel);
-        var kopf = (m.eil ? '<span class="ep-nr-eil">Eilmeldung</span>' : '') +
-            (m.dach ? '<span class="ep-nr-dach">' + esc(m.dach) + '</span>' : '');
-        var meta = esc(zeit(m.zeit)) +
-            (mitRessort && RESSORT_NAME[m.ressort] ? ' · ' + esc(RESSORT_NAME[m.ressort]) : '') +
-            (m.video ? ' · Video' : '');
-        return '<li class="ep-wn-zeile ep-nr-zeile' + (m.eil ? ' ep-nr-zeile-eil' : '') + '">' +
-            (kopf ? '<div class="ep-nr-kopf">' + kopf + '</div>' : '') +
+    // -----------------------------------------------------------------
+    // Gemeinsame Liste: alle Quellen untereinander, neueste oben
+    //   - tagesschau bundesweit (Kategorie "Bundesweit")
+    //   - tagesschau aus den eingeschalteten Bundesländern (Kategorie "Medien")
+    //   - Polizei, Stadt/Feuerwehr, SWR aus ep-regional.js (window.epRegional)
+    // -----------------------------------------------------------------
+    var KAT_FARBE = { Polizei: '#0f766e', Feuerwehr: '#b91c1c', Verwaltung: '#7c3aed', Medien: '#1d4ed8', Bundesweit: '#475569' };
+    var KATS = ['Polizei', 'Feuerwehr', 'Verwaltung', 'Medien', 'Bundesweit'];
+    var GESEHEN_KEY = 'ep-regional-gesehen';
+    var R = function () { return window.epRegional || null; };
+
+    var daten = { bund: null, regionen: {}, regional: null };   // jeweils Liste einheitlicher Einträge
+    var fehler = {};                                            // Quellenname -> Fehlertext
+    var filter = { kat: speicherLies('ep-nachrichten-kat') || '', text: '' };
+    if (filter.kat && KATS.indexOf(filter.kat) === -1) filter.kat = '';
+    var zeilenZahl = K.zeilen || 40;
+    var zuletztGesehen = 0;
+
+    // tagesschau-Eintrag -> gemeinsames Format
+    function ausTagesschau(m, kat, quelle) {
+        return { titel: m.titel, dach: m.dach, satz: m.satz, zeit: new Date(m.zeit), url: m.url, eil: m.eil, video: m.video,
+            kategorie: kat, quelle: quelle + (kat === 'Bundesweit' && RESSORT_NAME[m.ressort] ? ' · ' + RESSORT_NAME[m.ressort] : '') };
+    }
+    // ep-regional-Meldung -> gemeinsames Format
+    function ausRegional(m) {
+        return { titel: m.titel, dach: '', satz: m.text || '', zeit: m.zeit, url: m.url, eil: false, video: false,
+            kategorie: m.quelle.kategorie, quelle: m.quelle.name };
+    }
+
+    function alleMeldungen() {
+        var alle = [], gesehen = {};
+        function dazu(liste) {
+            (liste || []).forEach(function (m) {
+                if (!m || !m.titel || isNaN(m.zeit)) return;
+                var k = String(m.url || m.titel).toLowerCase();
+                if (gesehen[k]) return;
+                gesehen[k] = true;
+                alle.push(m);
+            });
+        }
+        // Regionale Quellen zuerst, damit ein Artikel, der auch bundesweit läuft, sein Regionallabel behält
+        dazu(daten.regional);
+        regionen.forEach(function (r) { if (r.aktiv) dazu(daten.regionen[r.nr]); });
+        dazu(daten.bund);
+        alle.sort(function (a, b) { return b.zeit - a.zeit; });
+        return alle;
+    }
+
+    function markiere(t) {
+        var r = R();
+        if (!r || !r.signal) return esc(t);
+        return esc(t).replace(new RegExp(r.signal.source, 'gi'), function (w) { return '<mark>' + w + '</mark>'; });
+    }
+    function istSignal(m) { var r = R(); return !!(r && r.signal && m.kategorie !== 'Bundesweit' && r.signal.test(m.titel)); }
+
+    function zeile(m) {
+        var titel = markiere(m.titel);
+        var neu = zuletztGesehen && m.zeit.getTime() > zuletztGesehen;
+        var satz = m.satz.length > 260 ? m.satz.slice(0, 257) + ' …' : m.satz;
+        return '<li class="ep-wn-zeile ep-nr-zeile ep-rg-zeile' + (m.eil ? ' ep-nr-zeile-eil' : '') + (istSignal(m) ? ' ep-rg-signal' : '') + '">' +
+            '<div class="ep-nr-kopf">' +
+                '<span class="ep-rg-kat" style="background:' + (KAT_FARBE[m.kategorie] || '#475569') + '">' + esc(m.kategorie) + '</span>' +
+                '<span class="ep-nr-dach">' + esc(m.quelle) + (m.dach ? ' – ' + esc(m.dach) : '') + '</span>' +
+                (m.eil ? '<span class="ep-nr-eil">Eilmeldung</span>' : '') +
+                (neu ? '<span class="ep-nr-eil ep-rg-neu">neu</span>' : '') +
+            '</div>' +
             '<div class="ep-nr-titel">' + (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + titel + '</a>' : titel) + '</div>' +
-            (m.satz ? '<div class="ep-nr-satz">' + esc(m.satz) + '</div>' : '') +
-            '<div class="ep-wn-meta">' + meta + '</div></li>';
+            (satz ? '<div class="ep-nr-satz">' + esc(satz) + '</div>' : '') +
+            '<div class="ep-wn-meta">' + esc(zeit(m.zeit)) + (m.video ? ' · Video' : '') + '</div></li>';
     }
 
     // -----------------------------------------------------------------
-    // Status je Quelle für die Übersicht oben
+    // Status und Hinweise
     // -----------------------------------------------------------------
-    var status = { bund: null, region: null };
-    var NAMEN = { bund: 'Bundesweit', region: 'Region' };
+    var status = { bund: null, region: null, regional: null };
+    var NAMEN = { bund: 'tagesschau bundesweit', region: 'tagesschau Region', regional: 'Polizei · Stadt · SWR' };
     function zeichneStatus() {
         $('ep-nrStatus').innerHTML = Object.keys(status).map(function (k) {
             var s = status[k];
@@ -178,33 +226,28 @@ var EP_NACHRICHTEN = {
             return '<span class="ep-lb-status ' + kl + '">' + NAMEN[k] + ': ' + txt + '</span>';
         }).join('');
     }
-    function hinweis(text) {
-        return '<div class="ep-wn-hinweis ep-bhf-warnung">' + esc(text) +
-            ' Die Nachrichten sind weiterhin auf <a class="doc-link" href="' + esc(K.webseite) + '" target="_blank" rel="noopener">tagesschau.de</a> abrufbar.</div>';
+    function zeichneHinweis() {
+        var namen = Object.keys(fehler);
+        if (!namen.length) { $('ep-nrHinweis').innerHTML = ''; return; }
+        var proxy = (window.EP_REGIONAL && window.EP_REGIONAL.quellen || []).some(function (q) { return q.proxy && fehler[q.name]; });
+        $('ep-nrHinweis').innerHTML = '<div class="ep-wn-hinweis ep-bhf-warnung">Nicht erreichbar: ' +
+            namen.map(function (k) { return '<b>' + esc(k) + '</b> (' + esc(fehler[k]) + ')'; }).join(', ') + '.' +
+            (proxy ? ' Die Polizeimeldungen laufen über die Weiterleitung (Cloudflare-Worker, Route /presseportal) – siehe werkzeuge/nina-proxy/ANLEITUNG.md.' : '') +
+            ' Die übrigen Quellen werden trotzdem angezeigt.</div>';
     }
-    var NICHT_ERREICHBAR = 'Die Tagesschau-Schnittstelle ist von diesem Rechner aus nicht erreichbar (z. B. Firewall oder Proxy im Dienstnetz).';
 
     // -----------------------------------------------------------------
-    // Eilmeldungen (aus allen geladenen Listen)
+    // Eilmeldungen (zusätzlich oben hervorgehoben)
     // -----------------------------------------------------------------
-    var bundCache = {};          // ressort-pfad -> Einträge
-    var regionDaten = {};        // nr -> Einträge
     function zeichneEil() {
-        var alle = [], gesehen = {};
-        Object.keys(bundCache).forEach(function (k) { alle = alle.concat(bundCache[k] || []); });
-        Object.keys(regionDaten).forEach(function (k) { alle = alle.concat(regionDaten[k] || []); });
-        var eil = alle.filter(function (m) {
-            if (!m.eil || gesehen[m.url || m.titel]) return false;
-            gesehen[m.url || m.titel] = true;
-            return true;
-        });
+        var eil = alleMeldungen().filter(function (m) { return m.eil; });
         var box = $('ep-nrEil');
         box.hidden = !eil.length;
-        box.innerHTML = eil.length ? '<ul class="ep-wn-liste">' + eil.map(function (m) { return zeile(m, true); }).join('') + '</ul>' : '';
+        box.innerHTML = eil.length ? '<ul class="ep-wn-liste">' + eil.map(zeile).join('') + '</ul>' : '';
     }
 
     // -----------------------------------------------------------------
-    // Aus der Region
+    // Bundesländer (tagesschau) zu- und abschalten
     // -----------------------------------------------------------------
     var regionen = (K.regionen || []).map(function (r) { return { nr: r.nr, name: r.name, aktiv: r.aktiv !== false }; });
     (function () {
@@ -215,138 +258,114 @@ var EP_NACHRICHTEN = {
     })();
 
     function zeichneRegionAuswahl() {
-        $('ep-nrRegionAuswahl').innerHTML = regionen.map(function (r, i) {
+        $('ep-nrRegionAuswahl').innerHTML = '<span class="ep-nr-auswahl-titel">tagesschau aus:</span>' + regionen.map(function (r, i) {
             return '<label class="ep-wn-region-schalter' + (r.aktiv ? ' aktiv' : '') + '">' +
                 '<input type="checkbox" data-nr="' + i + '"' + (r.aktiv ? ' checked' : '') + '> ' + esc(r.name) + '</label>';
         }).join('');
     }
 
-    function zeichneRegion(i, r, liste) {
-        var kopf = '<div class="ep-wn-region-kopf"><span>' + esc(r.name) + '</span><span class="ep-wn-zahl">' + liste.length + '</span></div>';
-        if (!liste.length) return kopf + '<div class="ep-wn-leer">Keine aktuellen Nachrichten.</div>';
-        var max = K.meldungen || 6;
-        var html = kopf + '<ul class="ep-wn-liste">' + liste.slice(0, max).map(function (m) { return zeile(m, false); }).join('') + '</ul>';
-        if (liste.length > max) {
-            html += '<details class="ep-lb-weitere"><summary>' + (liste.length - max) + ' weitere anzeigen</summary><ul class="ep-wn-liste">' +
-                liste.slice(max).map(function (m) { return zeile(m, false); }).join('') + '</ul></details>';
-        }
-        return html;
-    }
-
-    var regionFehler = {};
-    function zeichneRegionen() {
-        var aktiv = regionen.filter(function (r) { return r.aktiv; });
-        if (!aktiv.length) {
-            $('ep-nrRegionen').innerHTML = '<div class="card"><div class="ep-wn-leer">Kein Bundesland eingeschaltet.</div></div>';
-            return;
-        }
-        $('ep-nrRegionen').innerHTML = aktiv.map(function (r, i) {
-            var inhalt;
-            if (regionFehler[r.nr]) {
-                inhalt = '<div class="ep-wn-region-kopf"><span>' + esc(r.name) + '</span><span class="ep-wn-zahl">–</span></div>' +
-                    '<div class="ep-wn-leer ep-wn-fehlertext">Nicht abrufbar (' + esc(regionFehler[r.nr]) + ').</div>';
-            } else if (regionDaten[r.nr]) {
-                inhalt = zeichneRegion(i, r, regionDaten[r.nr]);
-            } else {
-                inhalt = '<div class="ep-wn-region-kopf"><span>' + esc(r.name) + '</span><span class="ep-wn-zahl">…</span></div><div class="ep-wn-leer">Wird geladen …</div>';
-            }
-            return '<div class="card ep-lb-karte">' + inhalt + '</div>';
+    // -----------------------------------------------------------------
+    // Liste zeichnen
+    // -----------------------------------------------------------------
+    function zeichneFilter(alle) {
+        var zahl = {};
+        alle.forEach(function (m) { zahl[m.kategorie] = (zahl[m.kategorie] || 0) + 1; });
+        $('ep-nrFilter').innerHTML = [''].concat(KATS).filter(function (k) { return !k || zahl[k] || k === filter.kat; }).map(function (k) {
+            return '<button type="button" class="ep-wn-quelle' + (filter.kat === k ? ' aktiv' : '') + '" data-kat="' + esc(k) + '" aria-pressed="' + (filter.kat === k) + '">' +
+                esc(k || 'Alle') + '<span class="ep-wn-quelle-zahl">' + (k ? zahl[k] || 0 : alle.length) + '</span></button>';
         }).join('');
     }
 
-    function ladeRegionen(nurFehlende) {
-        var aktiv = regionen.filter(function (r) { return r.aktiv && (!nurFehlende || !regionDaten[r.nr]); });
-        if (!regionen.some(function (r) { return r.aktiv; })) { status.region = 'aus'; zeichneStatus(); zeichneRegionen(); return Promise.resolve(); }
-        if (!nurFehlende) { regionDaten = {}; regionFehler = {}; }
-        zeichneRegionen();
-        if (!aktiv.length) return Promise.resolve();
-        status.region = null; zeichneStatus();
-        var ok = 0;
-        return Promise.all(aktiv.map(function (r) {
-            return hole('/news/?regions=' + encodeURIComponent(r.nr)).then(function (j) {
-                ok++;
-                delete regionFehler[r.nr];
-                regionDaten[r.nr] = eintraege(j);
-            }, function (e) {
-                regionFehler[r.nr] = e.message;
-            });
-        })).then(function () {
-            var gesamt = regionen.filter(function (r) { return r.aktiv; }).length;
-            var gut = regionen.filter(function (r) { return r.aktiv && regionDaten[r.nr]; }).length;
-            status.region = gut === gesamt ? 'ok' : gut === 0 ? 'fehler' : 'teil';
-            zeichneStatus();
-            zeichneRegionen();
-            $('ep-nrRegionHinweis').innerHTML = gut === 0 && ok === 0 ? hinweis(NICHT_ERREICHBAR) : '';
-            zeichneEil();
-        });
-    }
-
-    // -----------------------------------------------------------------
-    // Bundesweit (Ressort-Filter und Textfilter)
-    // -----------------------------------------------------------------
-    var filter = { ressort: speicherLies('ep-nachrichten-ressort') || '', text: '' };
-    if (!(K.ressorts || []).some(function (r) { return r.pfad === filter.ressort; })) filter.ressort = '';
-    var bundFehler = {};
-    var zeilenZahl = K.zeilen || 30;
-
-    function zeichneRessorts() {
-        $('ep-nrRessorts').innerHTML = (K.ressorts || []).map(function (r) {
-            var n = bundCache[r.pfad];
-            return '<button type="button" class="ep-wn-quelle' + (r.pfad === filter.ressort ? ' aktiv' : '') + (bundFehler[r.pfad] ? ' fehler' : '') +
-                '" data-ressort="' + esc(r.pfad) + '" aria-pressed="' + (r.pfad === filter.ressort) + '">' + esc(r.name) +
-                (n ? '<span class="ep-wn-quelle-zahl">' + n.length + '</span>' : '') + '</button>';
-        }).join('');
-    }
-
-    function zeichneBund() {
-        var box = $('ep-nrBund');
-        var r = filter.ressort;
-        if (bundFehler[r]) {
-            box.innerHTML = hinweis(r ? 'Das Ressort konnte nicht geladen werden (' + bundFehler[r] + ').' : NICHT_ERREICHBAR + ' (' + bundFehler[r] + ')');
-            $('ep-nrTreffer').textContent = '';
-            return;
-        }
-        var liste = bundCache[r];
-        if (!liste) { box.innerHTML = '<div class="empty-message">Wird geladen …</div>'; $('ep-nrTreffer').textContent = ''; return; }
+    var geladen = false;
+    function zeichneListe() {
+        var alle = alleMeldungen();
+        zeichneFilter(alle);
+        var box = $('ep-nrListe');
         var t = filter.text.toLowerCase();
-        if (t) liste = liste.filter(function (m) { return (m.titel + ' ' + m.dach + ' ' + m.satz).toLowerCase().indexOf(t) !== -1; });
-        $('ep-nrTreffer').textContent = liste.length + (liste.length === 1 ? ' Nachricht' : ' Nachrichten');
-        if (!liste.length) { box.innerHTML = '<div class="empty-message">' + (t ? 'Keine Nachricht passt zum Filter.' : 'Keine aktuellen Nachrichten.') + '</div>'; return; }
-        var html = '<ul class="ep-wn-liste">' + liste.slice(0, zeilenZahl).map(function (m) { return zeile(m, !r); }).join('') + '</ul>';
+        var liste = alle.filter(function (m) {
+            return (!filter.kat || m.kategorie === filter.kat) &&
+                (!t || (m.titel + ' ' + m.dach + ' ' + m.satz + ' ' + m.quelle).toLowerCase().indexOf(t) !== -1);
+        });
+        $('ep-nrTreffer').textContent = alle.length ? liste.length + (liste.length === 1 ? ' Meldung' : ' Meldungen') : '';
+        if (!liste.length) {
+            box.innerHTML = '<div class="empty-message">' + (!geladen ? 'Wird geladen …' : (t || filter.kat) ? 'Keine Meldung passt zum Filter.' : 'Keine aktuellen Meldungen.') + '</div>';
+            return;
+        }
+        var html = '<ul class="ep-wn-liste">' + liste.slice(0, zeilenZahl).map(zeile).join('') + '</ul>';
         if (liste.length > zeilenZahl) html += '<button type="button" class="ep-bhf-knopf ep-nr-mehr" id="ep-nrMehr">' + (liste.length - zeilenZahl) + ' weitere anzeigen</button>';
         box.innerHTML = html;
     }
+    function zeichneAlles() { zeichneListe(); zeichneEil(); zeichneHinweis(); zeichneStatus(); }
 
-    function ladeBund(ressort, erzwingen) {
-        if (!erzwingen && bundCache[ressort]) { zeichneRessorts(); zeichneBund(); return Promise.resolve(); }
-        if (!ressort) { status.bund = null; zeichneStatus(); }
-        delete bundFehler[ressort];
-        zeichneRessorts(); zeichneBund();
-        return hole('/news/' + (ressort ? '?ressort=' + encodeURIComponent(ressort) : '')).then(function (j) {
-            bundCache[ressort] = eintraege(j);
-            if (!ressort) { status.bund = 'ok'; zeichneStatus(); }
+    // -----------------------------------------------------------------
+    // Laden
+    // -----------------------------------------------------------------
+    function ladeBund() {
+        status.bund = null; zeichneStatus();
+        return hole('/news/').then(function (j) {
+            daten.bund = eintraege(j).map(function (m) { return ausTagesschau(m, 'Bundesweit', 'tagesschau'); });
+            delete fehler['tagesschau bundesweit'];
+            status.bund = 'ok';
         }, function (e) {
-            bundFehler[ressort] = e.message;
-            if (!ressort) { status.bund = 'fehler'; zeichneStatus(); }
-        }).then(function () { zeichneRessorts(); zeichneBund(); zeichneEil(); });
+            fehler['tagesschau bundesweit'] = e.message;
+            status.bund = 'fehler';
+        }).then(zeichneAlles);
+    }
+
+    function ladeRegionen(nurFehlende) {
+        var aktiv = regionen.filter(function (r) { return r.aktiv; });
+        regionen.forEach(function (r) { if (!r.aktiv) delete fehler['tagesschau ' + r.name]; });
+        if (!aktiv.length) { status.region = 'aus'; zeichneAlles(); return Promise.resolve(); }
+        var zuLaden = aktiv.filter(function (r) { return !nurFehlende || !daten.regionen[r.nr]; });
+        if (!zuLaden.length) { zeichneAlles(); return Promise.resolve(); }
+        status.region = null; zeichneStatus();
+        return Promise.all(zuLaden.map(function (r) {
+            return hole('/news/?regions=' + encodeURIComponent(r.nr)).then(function (j) {
+                daten.regionen[r.nr] = eintraege(j).map(function (m) { return ausTagesschau(m, 'Medien', 'tagesschau ' + r.name); });
+                delete fehler['tagesschau ' + r.name];
+            }, function (e) {
+                delete daten.regionen[r.nr];
+                fehler['tagesschau ' + r.name] = e.message;
+            });
+        })).then(function () {
+            var gut = aktiv.filter(function (r) { return daten.regionen[r.nr]; }).length;
+            status.region = gut === aktiv.length ? 'ok' : gut === 0 ? 'fehler' : 'teil';
+            zeichneAlles();
+        });
+    }
+
+    function ladeRegional() {
+        var r = R();
+        if (!r) { status.regional = 'aus'; return Promise.resolve(); }
+        status.regional = null; zeichneStatus();
+        return r.ladeAlle().then(function (erg) {
+            daten.regional = erg.meldungen.map(ausRegional);
+            var namen = Object.keys(erg.status), gut = 0;
+            namen.forEach(function (k) {
+                if (erg.status[k] === 'ok') { gut++; delete fehler[k]; } else fehler[k] = erg.status[k];
+            });
+            status.regional = gut === namen.length ? 'ok' : gut === 0 ? 'fehler' : 'teil';
+        }, function (e) {
+            status.regional = 'fehler';
+            fehler['Regionale Quellen'] = e.message || String(e);
+        }).then(zeichneAlles);
+    }
+
+    function ladeAlles() {
+        $('ep-nrStand').textContent = 'wird geladen …';
+        daten.regionen = {};
+        Promise.all([ladeBund(), ladeRegionen(false), ladeRegional()]).then(function () {
+            geladen = true;
+            zeichneAlles();
+            var d = new Date();
+            $('ep-nrStand').textContent = 'Stand ' + zwei(d.getHours()) + ':' + zwei(d.getMinutes()) + ' Uhr';
+            speicherSchreib(GESEHEN_KEY, String(Date.now()));
+        });
     }
 
     // -----------------------------------------------------------------
     // Start
     // -----------------------------------------------------------------
-    function ladeAlles() {
-        $('ep-nrStand').textContent = 'wird geladen …';
-        // Ressort-Zwischenspeicher verwerfen; nur "Alle" und das gewählte Ressort neu laden
-        bundCache = {};
-        bundFehler = {};
-        var auftraege = [ladeBund('', true), ladeRegionen(false)];
-        if (filter.ressort) auftraege.push(ladeBund(filter.ressort, true));
-        Promise.all(auftraege).then(function () {
-            var d = new Date();
-            $('ep-nrStand').textContent = 'Stand ' + zwei(d.getHours()) + ':' + zwei(d.getMinutes()) + ' Uhr';
-        });
-    }
-
     function navAktiv() {
         var nav = $('ep-mainNav');
         if (!nav) return;
@@ -356,10 +375,11 @@ var EP_NACHRICHTEN = {
     }
 
     function start() {
-        if (!$('ep-nrBund')) return;
+        if (!$('ep-nrListe')) return;
         if (typeof renderNav === 'function') { renderNav('ep-mainNav'); navAktiv(); }
+        zuletztGesehen = +speicherLies(GESEHEN_KEY) || 0;
         zeichneRegionAuswahl();
-        zeichneRessorts();
+        zeichneAlles();
 
         $('ep-nrRegionAuswahl').addEventListener('change', function (e) {
             var nr = e.target.getAttribute('data-nr');
@@ -369,17 +389,17 @@ var EP_NACHRICHTEN = {
             zeichneRegionAuswahl();
             ladeRegionen(true);
         });
-        $('ep-nrRessorts').addEventListener('click', function (e) {
-            var b = e.target.closest ? e.target.closest('[data-ressort]') : null;
+        $('ep-nrFilter').addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('[data-kat]') : null;
             if (!b) return;
-            filter.ressort = b.getAttribute('data-ressort');
-            speicherSchreib('ep-nachrichten-ressort', filter.ressort);
-            zeilenZahl = K.zeilen || 30;
-            ladeBund(filter.ressort, false);
+            filter.kat = b.getAttribute('data-kat');
+            speicherSchreib('ep-nachrichten-kat', filter.kat);
+            zeilenZahl = K.zeilen || 40;
+            zeichneListe();
         });
-        $('ep-nrSuche').addEventListener('input', function () { filter.text = this.value.trim(); zeilenZahl = K.zeilen || 30; zeichneBund(); });
-        $('ep-nrBund').addEventListener('click', function (e) {
-            if (e.target && e.target.id === 'ep-nrMehr') { zeilenZahl += K.zeilen || 30; zeichneBund(); }
+        $('ep-nrSuche').addEventListener('input', function () { filter.text = this.value.trim(); zeilenZahl = K.zeilen || 40; zeichneListe(); });
+        $('ep-nrListe').addEventListener('click', function (e) {
+            if (e.target && e.target.id === 'ep-nrMehr') { zeilenZahl += K.zeilen || 40; zeichneListe(); }
         });
         $('ep-nrNeuLaden').addEventListener('click', ladeAlles);
 
