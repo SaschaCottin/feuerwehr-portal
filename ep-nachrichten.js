@@ -381,6 +381,21 @@ var EP_NACHRICHTEN = {
         zeichneRegionAuswahl();
         zeichneAlles();
 
+        // Steuerung oben ein- und ausblenden (Zustand wird im Browser gemerkt)
+        var hauptteil = document.querySelector('main.ep-nr'), knopf = $('ep-nrSteuerKnopf');
+        function steuerung(zu) {
+            if (!hauptteil || !knopf) return;
+            hauptteil.classList.toggle('ep-nr-steuerung-zu', zu);
+            knopf.textContent = zu ? 'Steuerung einblenden ▼' : 'Steuerung ausblenden ▲';
+            knopf.setAttribute('aria-expanded', String(!zu));
+        }
+        steuerung(speicherLies('ep-nachrichten-steuerung') === 'zu');
+        if (knopf) knopf.addEventListener('click', function () {
+            var zu = !hauptteil.classList.contains('ep-nr-steuerung-zu');
+            steuerung(zu);
+            speicherSchreib('ep-nachrichten-steuerung', zu ? 'zu' : 'auf');
+        });
+
         $('ep-nrRegionAuswahl').addEventListener('change', function (e) {
             var nr = e.target.getAttribute('data-nr');
             if (nr === null) return;
