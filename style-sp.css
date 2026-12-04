@@ -1399,7 +1399,9 @@ body.ep-wn-offen { overflow: hidden; }
 #ep-root .ep-nr-satz { margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--text-color, #1f2937); }
 #ep-root .ep-nr .ep-wn-meta { display: block; margin-top: 4px; white-space: normal; }
 #ep-root .ep-nr-mehr { margin: 10px 14px 14px; }
-#ep-root #ep-nrBund > .ep-wn-hinweis { margin: 0; border-radius: 0; }
+/* Gemeinsame Liste aller Quellen */
+#ep-root .ep-nr-auswahl-titel { align-self: center; font-size: 12.5px; font-weight: 600; color: var(--text-muted); margin-right: 2px; }
+#ep-root #ep-nrHinweis > .ep-wn-hinweis { margin: 0 0 12px; }
 
    17. WETTER (wetter.html, DWD-Schnittstelle der WarnWetter-App)
    ============================================================ */
