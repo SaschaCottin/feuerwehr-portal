@@ -14,7 +14,7 @@
     Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-nachrichten.js, ep-regional.js, style-sp.css
   -->
 
-  <link rel="stylesheet" href="style-sp.css?v=20261204a">
+  <link rel="stylesheet" href="style-sp.css?v=20261204b">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#b71c1c">
   <link rel="icon" href="fw-logo.png" type="image/png">
@@ -45,9 +45,9 @@
   <script src="ep-sp-listen.js?v=20261203f"></script>
   <script src="ep-menue.js?v=20261203f"></script>
   <!-- Nachrichten: Seite (ep-nachrichten.js) -->
-  <script src="ep-nachrichten.js?v=20261204a"></script>
+  <script src="ep-nachrichten.js?v=20261204b"></script>
   <!-- Regionale Meldungen: Lokalmedien, Polizei, Verwaltung (ep-regional.js) -->
-  <script src="ep-regional.js?v=20261204a"></script>
+  <script src="ep-regional.js?v=20261204b"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -86,12 +86,15 @@
           <span class="ep-bhf-stand" id="ep-nrStand"></span>
           <button type="button" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-nrNeuLaden">Aktualisieren</button>
           <a class="ep-bhf-knopf" href="https://www.tagesschau.de/" target="_blank" rel="noopener">tagesschau.de</a>
+          <button type="button" class="ep-bhf-knopf ep-nr-steuerknopf" id="ep-nrSteuerKnopf" aria-expanded="true" aria-controls="ep-nrSteuerung">Steuerung ausblenden ▲</button>
         </div>
+        <div class="ep-nr-steuerung" id="ep-nrSteuerung">
         <p>Alle Meldungen in einer Liste, unabhängig von der Quelle und nach Zeit sortiert, die neueste steht oben:
           Polizei, Stadt Koblenz/Feuerwehr, SWR Studio Koblenz und die tagesschau aus Rheinland-Pfalz und bundesweit.
           Das farbige Label zeigt die Art der Quelle, daneben steht der Absender. Die Seite lädt sich alle 15 Minuten neu.
           Eine Überschrift anklicken, um die Meldung beim Absender zu öffnen.</p>
         <div class="ep-lb-statusleiste" id="ep-nrStatus" aria-live="polite"></div>
+        </div>
       </section>
 
       <section class="ep-wn-abschnitt">
@@ -100,11 +103,11 @@
 
       <section class="ep-wn-abschnitt" id="ep-regional">
         <h2 class="section-title">Alle Meldungen <span class="ep-wn-treffer" id="ep-nrTreffer"></span></h2>
-        <div class="ep-wn-filter">
+        <div class="ep-wn-filter ep-nr-steuerung">
           <div class="ep-wn-quellen" id="ep-nrFilter" role="group" aria-label="Kategorie"></div>
           <input type="search" id="ep-nrSuche" class="search-input ep-wn-suche" placeholder="Filtern: Ort, Straße, Stichwort …" aria-label="Meldungen filtern">
         </div>
-        <div class="ep-wn-region-auswahl" id="ep-nrRegionAuswahl"></div>
+        <div class="ep-wn-region-auswahl ep-nr-steuerung" id="ep-nrRegionAuswahl"></div>
         <div id="ep-nrHinweis"></div>
         <div class="card" id="ep-nrListe"><div class="empty-message">Wird geladen …</div></div>
       </section>
