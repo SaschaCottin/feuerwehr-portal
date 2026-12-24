@@ -7,7 +7,7 @@
  * Bei Änderungen an der Dateiliste VERSION hochzählen.
  * Nach Änderungen an CSS/Skripten in den HTML-Seiten die Kennung ?v=… erneuern (erzwingt Neuladen).
  */
-var VERSION = 'fw-portal-v18';
+var VERSION = 'fw-portal-v19';
 var KERN = [
   './', 'index.html', 'dashboard.html', 'ep-dashboard.js', 'dashboard-hochwasser.html', 'dashboard-waldbrand.html', 'dashboard-verkehr.html', 'ep-dashboard-lagen.js',
   'dashboard-bahn.html', 'ep-dashboard-bahn.js', 'dashboard-luft.html', 'ep-dashboard-luft.js', 'gleisplan.html', 'dashboard-nachrichten.html', 'ep-gleisplan.js', 'ep-bahnhoefe.js', 'ep-regional.js', 'warnungen.html', 'wetter.html', 'lagebild.html', 'karte.html', 'hilfen.html', 'nachrichten.html', 'quellen.html', 'ep-quellen.js', 'Daten_Quellen.js',
@@ -33,7 +33,8 @@ self.addEventListener('fetch', function (e) {
   var r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin) return;
   // beim Server nachfragen, ob es eine neuere Fassung gibt (nicht blind den Browser-Zwischenspeicher nehmen)
-  var neu = r.mode === 'navigate' ? fetch(r) : fetch(r, { cache: 'no-cache' });
+  // Gilt auch für die HTML-Seiten, sonst trifft eine alte Seite bis zu 10 Minuten lang auf neue Skripte
+  var neu = fetch(r, { cache: 'no-cache' });
   e.respondWith(neu.then(function (antwort) {
     if (antwort && antwort.ok) {
       var kopie = antwort.clone();

@@ -154,7 +154,13 @@ var EP_UEBERWACHUNG = {
         var box = $('ep-ueListe');
         if (!daten) { box.innerHTML = '<div class="empty-message">' + (fehler ? 'Keine Ergebnisse abrufbar.' : 'Wird geladen …') + '</div>'; $('ep-ueTreffer').textContent = ''; return; }
         var alle = gefiltert(), liste = zeigeGelesene ? alle : offen(alle);
-        $('ep-ueGelesen').innerHTML = alle.length ? gelesenLeiste(alle) : '';
+        var leiste = $('ep-ueGelesen');
+        if (!leiste) {   // ältere Fassung der Seite aus dem Zwischenspeicher des Browsers
+            leiste = document.createElement('div');
+            leiste.id = 'ep-ueGelesen'; leiste.className = 'ep-ue-gelesenleiste';
+            box.parentNode.insertBefore(leiste, box);
+        }
+        leiste.innerHTML = alle.length ? gelesenLeiste(alle) : '';
         $('ep-ueTreffer').textContent = liste.length ? '(' + liste.length + ')' : '';
         if (!liste.length) {
             box.innerHTML = '<div class="empty-message">' + (!daten.seiten.length ? 'Noch keine Seite eingetragen.' :
