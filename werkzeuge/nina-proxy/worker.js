@@ -11,6 +11,7 @@
  *   /opendata/travelwarning[/{id}] -> https://www.auswaertiges-amt.de/opendata/...  (Reisewarnungen)
  *   /hwrlp/api/v1/config|index     -> https://www.hochwasser.rlp.de/api/v1/...      (Hochwasser RLP;
  *                                     bei /index werden die Messreihen entfernt: ca. 3 MB -> ca. 60 KB)
+ *   /hwrlp/api/v1/measurement-site/{nr} -> https://www.hochwasser.rlp.de/api/v1/... (ein Pegel mit Vorhersage)
  *   /adsb/v2/point/{lat}/{lon}/{nm} -> https://api.adsb.lol/v2/point/...         (Luftfahrzeuge, ADS-B, ODbL)
  *   /awc/api/data/metar|taf?ids=…  -> https://aviationweather.gov/api/data/...    (Flugwetter METAR/TAF)
  *   /presseportal/rss/dienststelle_{nr}.rss2 -> https://www.presseportal.de/rss/... (Pressemeldungen Polizei,
@@ -30,6 +31,8 @@ const ZIELE = [
   { pfad: /^\/opendata\/travelwarning(\/[0-9]+)?$/, ziel: 'https://www.auswaertiges-amt.de', abfrage: false, cache: 1800 },
   // Hochwassermeldedienst Rheinland-Pfalz: /hwrlp/api/v1/config bzw. /index -> www.hochwasser.rlp.de/api/v1/...
   { pfad: /^\/hwrlp\/api\/v1\/(config|index)$/, ziel: 'https://www.hochwasser.rlp.de', abfrage: false, cache: 300, praefix: '/hwrlp', kuerzen: true },
+  // ... einzelner Pegel mit Messreihe und Vorhersage (ca. 70 KB)
+  { pfad: /^\/hwrlp\/api\/v1\/measurement-site\/[0-9]{7,8}$/, ziel: 'https://www.hochwasser.rlp.de', abfrage: false, cache: 300, praefix: '/hwrlp' },
   // Luftverkehr: Flugzeuge im Umkreis (adsb.lol, Radius in Seemeilen, höchstens 250) und Flugwetter (NOAA Aviation Weather Center)
   { pfad: /^\/adsb\/v2\/point\/-?[0-9.]{1,10}\/-?[0-9.]{1,10}\/[0-9]{1,3}$/, adsb: true, abfrage: false },
   { pfad: /^\/awc\/api\/data\/(metar|taf)$/, ziel: 'https://aviationweather.gov', abfrage: true, cache: 300, praefix: '/awc' },

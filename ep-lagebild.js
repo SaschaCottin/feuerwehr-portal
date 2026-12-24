@@ -81,10 +81,18 @@ var EP_LAGEBILD = {
         webseite: 'https://odlinfo.bfs.de/'
     },
 
-    // Wasserstandsvorhersage der WSV (PEGELONLINE, Zeitreihe "WV") – nur wenige Rheinpegel haben eine Vorhersage
+    // Wasserstandsvorhersage. id = Name oder Nummer bei PEGELONLINE (Messwerte, Hochwassermarken); Vorhersage je Pegel:
+    //   ohne weitere Angabe  WSV (PEGELONLINE, Zeitreihe "WV") – nur wenige Rheinpegel
+    //   hvz: '<Nummer>'      Hochwasservorhersagezentrale RLP, über die Weiterleitung aus hochwasserRlp (Mosel)
+    //   nurMessung: true     für diesen Pegel gibt es keine Vorhersage, nur Messwerte zeigen
     pegelVorhersage: {
         api: ['https://www.pegelonline.wsv.de/webservices/rest-api/v2'],
-        pegel: [{ id: 'KOBLENZ', name: 'Koblenz (Rhein)' }, { id: 'KAUB', name: 'Kaub (Rhein)' }, { id: 'OESTRICH', name: 'Oestrich (Rhein)' }],
+        pegel: [
+            { id: 'KOBLENZ', name: 'Koblenz (Rhein)' },
+            { id: '26500100', name: 'Trier (Mosel)', hvz: '26500100' },
+            { id: '26900400', name: 'Cochem (Mosel)', hvz: '26900400' },
+            { id: '26900900', name: 'Koblenz (Mosel)', nurMessung: true }
+        ],
         rueckblick: 'P2D',   // gemessene Werte der letzten 2 Tage dazu zeigen
         webseite: 'https://www.pegelonline.wsv.de/'
     },
@@ -451,7 +459,7 @@ var EP_LAGEBILD = {
     }
 
     // -----------------------------------------------------------------
-    // Wasserstandsvorhersage (PEGELONLINE "WV") als Diagramm
+    // Wasserstandsvorhersage (PEGELONLINE "WV" bzw. Hochwasservorhersagezentrale RLP) als Diagramm
     // -----------------------------------------------------------------
     var MARKEN = { MW: 'Mittelwasser', M_I: 'Hochwassermarke I', M_II: 'Hochwassermarke II' };
 
@@ -495,6 +503,36 @@ var EP_LAGEBILD = {
         return s + '</svg>';
     }
 
+    // Vorhersage eines Pegels -> { punkte, stand, obergrenze (90-%-Wert), ab (Vorhersage erst ab diesem Stand), hinweis, quelle }
+    function holePrognose(pg) {
+        if (pg.nurMessung) return Promise.resolve({ punkte: [], hinweis: 'Für diesen Pegel gibt es keine amtliche Vorhersage.' });
+        if (!pg.hvz) {
+            return holeVorhersage('/stations/' + encodeURIComponent(pg.id) + '/WV/measurements.json').then(function (d) {
+                d = d || [];
+                return { punkte: d.map(function (p) { return { t: new Date(p.timestamp).getTime(), w: p.value, typ: p.type }; }),
+                         stand: d.length ? d[0].initialized : null, quelle: 'WSV' };
+            });
+        }
+        return holeHwRlp('/measurement-site/' + encodeURIComponent(pg.hvz)).then(function (d) {
+            var v = (d && d.W && d.W.predictions) || {}, text = String((d && d.hint && d.hint.text) || '').replace(/<[^>]*>/g, ' ').trim();
+            function reihe(l) {
+                return (l || []).filter(function (p) { return typeof p.y === 'number'; })
+                    .map(function (p) { return { t: new Date(p.x).getTime(), w: Math.round(p.y), typ: 'forecast' }; });
+            }
+            var punkte = reihe(v.p50), ab = /ab einem Wasserstand von (\d+)\s*cm/.exec(text);
+            if (!punkte.length) throw new Error('keine Vorhersagewerte');
+            return { punkte: punkte, obergrenze: reihe(v.p90), stand: v.time, ab: ab ? +ab[1] : null, hinweis: text, quelle: 'HVZ Rheinland-Pfalz' };
+        }).then(null, function (e) {
+            // Messwerte trotzdem zeigen
+            return { punkte: [], fehler: 'Vorhersage der HVZ Rheinland-Pfalz nicht abrufbar (' + e.message + ').' };
+        });
+    }
+    function hoechster(punkte) {
+        var ab = Date.now() - 36e5;
+        return (punkte || []).filter(function (p) { return p.typ === 'forecast' && p.t >= ab; })
+            .reduce(function (m, p) { return !m || p.w > m.w ? p : m; }, null);
+    }
+
     function ladeVorhersage() {
         var V = K.pegelVorhersage;
         if (!V || !$('ep-lbVorhersage')) return Promise.resolve();
@@ -503,31 +541,38 @@ var EP_LAGEBILD = {
         return Promise.all(V.pegel.map(function (pg) {
             var id = encodeURIComponent(pg.id);
             return Promise.all([
-                holeVorhersage('/stations/' + id + '/WV/measurements.json'),
+                holePrognose(pg),
                 holeVorhersage('/stations/' + id + '/W/measurements.json?start=' + (V.rueckblick || 'P2D')).then(null, function () { return []; }),
                 holeVorhersage('/stations/' + id + '/W.json?includeCharacteristicValues=true').then(null, function () { return {}; })
             ]).then(function (r) {
-                ok++;
-                var vorh = (r[0] || []).map(function (p) { return { t: new Date(p.timestamp).getTime(), w: p.value, typ: p.type }; });
+                var prog = r[0], vorh = prog.punkte;
+                if (!prog.fehler) ok++;
                 var gem = (r[1] || []).map(function (p) { return { t: new Date(p.timestamp).getTime(), w: p.value }; });
                 var marken = ((r[2] && r[2].characteristicValues) || []).filter(function (c) { return MARKEN[c.shortname]; })
                     .map(function (c) { return { k: c.shortname.toLowerCase().replace('_', ''), name: MARKEN[c.shortname], w: c.value }; });
                 var akt = gem.length ? gem[gem.length - 1] : null;
-                var jetztMs = Date.now() - 36e5;
-                var max = vorh.filter(function (p) { return p.typ === 'forecast' && p.t >= jetztMs; }).reduce(function (m, p) { return !m || p.w > m.w ? p : m; }, null);
-                var trend = akt && max ? (max.w - akt.w) : null;
+                var max = hoechster(vorh), oben = hoechster(prog.obergrenze);
+                // Stauregulierte Pegel: unterhalb von "ab" ist die Vorhersage nur eine konstante Linie ohne Aussage
+                var unterAb = !!(max && prog.ab && max.w <= prog.ab);
+                var trend = akt && max && !unterAb ? (max.w - akt.w) : null;
+                var stoerung = !akt && r[2] && r[2].comment ? r[2].comment.shortDescription : '';
                 var mI = marken.filter(function (m) { return m.k === 'mi'; })[0];
                 var warn = mI && max && max.w >= mI.w;
                 return '<div class="card ep-lb-karte"><div class="ep-wn-region-kopf"><span>' + esc(pg.name) + '</span>' +
                     (warn ? '<span class="ep-wn-zahl" style="background:#b71c1c;color:#fff">HW-Marke I</span>' : '') + '</div>' +
                     '<div class="ep-lb-vh-werte">' +
                     (akt ? '<span>Aktuell <b>' + akt.w + ' cm</b> <span class="ep-wn-meta">(' + esc(zeit(new Date(akt.t).toISOString())) + ')</span></span>' : '') +
-                    (max ? '<span>Höchster Vorhersagewert <b>' + max.w + ' cm</b> <span class="ep-wn-meta">(' + esc(zeit(new Date(max.t).toISOString()) || tagZeit(max.t)) + ')</span></span>' : '') +
+                    (!akt ? '<span class="ep-wn-fehlertext">Keine aktuellen Messwerte' + (stoerung ? ': ' + esc(stoerung) : '') + '</span>' : '') +
+                    (unterAb ? '<span>Vorhersage <b>nicht über ' + prog.ab + ' cm</b></span>' : max ? '<span>Höchster Vorhersagewert <b>' + max.w + ' cm</b> <span class="ep-wn-meta">(' + esc(zeit(new Date(max.t).toISOString()) || tagZeit(max.t)) + ')</span></span>' : '') +
+                    (oben && oben.w > (prog.ab || 0) ? '<span>Obere Grenze (90 %) <b>' + oben.w + ' cm</b></span>' : '') +
                     (trend != null ? '<span>Tendenz <b>' + (trend > 5 ? '↗ steigend' : trend < -5 ? '↘ fallend' : '→ gleichbleibend') + '</b></span>' : '') +
                     '</div>' + diagramm(gem, vorh, marken) +
-                    '<div class="ep-wt-station"><span class="ep-lb-vh-leg gemessen"></span> gemessen &nbsp; <span class="ep-lb-vh-leg vorhersage"></span> Vorhersage &nbsp; ' +
-                    '<span class="ep-lb-vh-leg abschaetzung"></span> Abschätzung (unsicher)' +
-                    (vorh.length ? ' &middot; Vorhersage vom ' + esc(tagZeit(new Date((r[0][0] || {}).initialized).getTime())) : '') + '</div></div>';
+                    '<div class="ep-wt-station">' + (gem.length ? '<span class="ep-lb-vh-leg gemessen"></span> gemessen' : '') +
+                    (vorh.length ? ' &nbsp; <span class="ep-lb-vh-leg vorhersage"></span> Vorhersage' : '') +
+                    (vorh.some(function (p) { return p.typ !== 'forecast'; }) ? ' &nbsp; <span class="ep-lb-vh-leg abschaetzung"></span> Abschätzung (unsicher)' : '') +
+                    (vorh.length ? ' &middot; Vorhersage ' + esc(prog.quelle) + (prog.stand ? ' vom ' + esc(tagZeit(new Date(prog.stand).getTime())) : '') : '') + '</div>' +
+                    (prog.fehler ? '<div class="ep-wt-station ep-wn-fehlertext">' + esc(prog.fehler) + '</div>' : '') +
+                    (prog.hinweis ? '<div class="ep-wt-station">' + esc(prog.hinweis) + '</div>' : '') + '</div>';
             }, function (e) {
                 return '<div class="card ep-lb-karte"><div class="ep-wn-region-kopf"><span>' + esc(pg.name) + '</span></div>' +
                     '<div class="ep-wn-leer ep-wn-fehlertext">Keine Vorhersage abrufbar (' + esc(e.message) + ').</div></div>';

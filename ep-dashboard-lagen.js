@@ -12,6 +12,8 @@ var EP_DB_LAGEN = {
         gewaesser: ['RHEIN', 'MOSEL', 'LAHN'],
         hauptpegel: ['MAINZ', 'KAUB', 'KOBLENZ', 'ANDERNACH', 'BONN', 'Trier UP', 'Cochem', 'Kalkofen neu', 'Leun neu'],
         moselPegel: 'Cochem',
+        // Rheinpegel mit Vorhersage der WSV
+        vorhersagePegel: [{ id: 'KOBLENZ', name: 'Koblenz (Rhein)' }, { id: 'KAUB', name: 'Kaub (Rhein)' }, { id: 'OESTRICH', name: 'Oestrich (Rhein)' }],
         // Niederschlag in den Einzugsgebieten (Open-Meteo)
         regenOrte: [
             { name: 'Koblenz', lat: 50.3569, lon: 7.5890 },
@@ -225,7 +227,7 @@ var EP_DB_LAGEN = {
     function hwVorhersage() {
         var V = window.EP_LAGEBILD && EP_LAGEBILD.pegelVorhersage;
         if (!V) return Promise.resolve();
-        return Promise.all(V.pegel.map(function (pg) {
+        return Promise.all(EP_DB_LAGEN.hochwasser.vorhersagePegel.map(function (pg) {
             var id = encodeURIComponent(pg.id);
             return Promise.all([
                 B.aus(V.api, '/stations/' + id + '/W/measurements.json?start=' + (V.rueckblick || 'P2D')),

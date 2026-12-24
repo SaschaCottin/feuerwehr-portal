@@ -63,6 +63,7 @@ Test: `https://nina-proxy.<konto>.workers.dev/opendata/travelwarning` zeigt die 
         api: ['https://nina-proxy.<konto>.workers.dev/hwrlp/api/v1'],
 ```
 Test: `https://nina-proxy.<konto>.workers.dev/hwrlp/api/v1/index` zeigt die Hochwasserlage Rheinland-Pfalz (ca. 60 KB).
+Test: `https://nina-proxy.<konto>.workers.dev/hwrlp/api/v1/measurement-site/26900400` zeigt den Pegel Cochem mit Vorhersage (für „Wasserstandsvorhersage Rhein und Mosel“ im Lagebild; Fassung ab 24.12.2026).
 
 ### Luftverkehr und Pressemeldungen (seit 03.12.2026)
 Diese Routen sind in `worker.js` enthalten; nach dem Einfügen der neuen Fassung (siehe oben „Worker aktualisieren“) laden:
@@ -75,7 +76,7 @@ Tests:
 - `https://nina-proxy.<konto>.workers.dev/presseportal/rss/dienststelle_117715.rss2` → Pressemeldungen Polizeipräsidium Koblenz (RSS)
 
 ## Hinweise
-- Der Worker leitet nur `/api31/…` an `warnung.bund.de`, `/v30/…` an `app-prod-ws.warnwetter.de` `/opendata/travelwarning…` an `www.auswaertiges-amt.de` `/hwrlp/api/v1/config|index` an `www.hochwasser.rlp.de`, `/adsb/v2/point/…` an `api.adsb.lol`, `/awc/api/data/metar|taf` an `aviationweather.gov` und `/presseportal/rss/dienststelle_<nr>.rss2` an `www.presseportal.de` weiter – keine offene Weiterleitung.
+- Der Worker leitet nur `/api31/…` an `warnung.bund.de`, `/v30/…` an `app-prod-ws.warnwetter.de` `/opendata/travelwarning…` an `www.auswaertiges-amt.de` `/hwrlp/api/v1/config|index|measurement-site/<nr>` an `www.hochwasser.rlp.de`, `/adsb/v2/point/…` an `api.adsb.lol`, `/awc/api/data/metar|taf` an `aviationweather.gov` und `/presseportal/rss/dienststelle_<nr>.rss2` an `www.presseportal.de` weiter – keine offene Weiterleitung.
 - Flugzeugpositionen werden 3 Minuten, Flugwetter und Pressemeldungen 5 Minuten zwischengespeichert.
 - adsb.lol erlaubt nur 500 Abrufe pro Tag und IP-Adresse (danach HTTP 429); die Adressen von Cloudflare teilen sich viele Nutzer. Nach einem Fehler fragt der Worker 3 Minuten lang nicht mehr und gibt bis zu 10 Minuten lang die letzten Daten aus („ältere Daten“). Ohne Daten blendet `dashboard-luft.html` die Auswertung aus; die eingebettete Live-Karte lädt direkt bei adsb.lol und ist davon unabhängig. adsb.fi lehnt Abrufe von Cloudflare ab (HTTP 403).
 - Reisewarnungen werden 30 Minuten zwischengespeichert.
