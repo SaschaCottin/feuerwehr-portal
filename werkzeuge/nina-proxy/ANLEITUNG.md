@@ -75,9 +75,9 @@ Tests:
 - `https://nina-proxy.<konto>.workers.dev/presseportal/rss/dienststelle_117715.rss2` → Pressemeldungen Polizeipräsidium Koblenz (RSS)
 
 ## Hinweise
-- Der Worker leitet nur `/api31/…` an `warnung.bund.de`, `/v30/…` an `app-prod-ws.warnwetter.de` `/opendata/travelwarning…` an `www.auswaertiges-amt.de` `/hwrlp/api/v1/config|index` an `www.hochwasser.rlp.de`, `/adsb/v2/point/…` an `api.adsb.lol` (ersatzweise `opendata.adsb.fi`), `/awc/api/data/metar|taf` an `aviationweather.gov` und `/presseportal/rss/dienststelle_<nr>.rss2` an `www.presseportal.de` weiter – keine offene Weiterleitung.
-- Flugzeugpositionen werden 60 Sekunden, Flugwetter und Pressemeldungen 5 Minuten zwischengespeichert.
-- adsb.lol erlaubt nur 500 Abrufe pro Tag und IP-Adresse (danach HTTP 429). Der Worker fragt die Quelle dann 15 Minuten lang nicht mehr und nutzt adsb.fi (höchstens 1 Abruf pro Sekunde, nur private, nicht kommerzielle Nutzung, Nennung mit Link). Das Feld `quelle` in der Antwort zeigt, woher die Daten kommen.
+- Der Worker leitet nur `/api31/…` an `warnung.bund.de`, `/v30/…` an `app-prod-ws.warnwetter.de` `/opendata/travelwarning…` an `www.auswaertiges-amt.de` `/hwrlp/api/v1/config|index` an `www.hochwasser.rlp.de`, `/adsb/v2/point/…` an `api.adsb.lol`, `/awc/api/data/metar|taf` an `aviationweather.gov` und `/presseportal/rss/dienststelle_<nr>.rss2` an `www.presseportal.de` weiter – keine offene Weiterleitung.
+- Flugzeugpositionen werden 3 Minuten, Flugwetter und Pressemeldungen 5 Minuten zwischengespeichert.
+- adsb.lol erlaubt nur 500 Abrufe pro Tag und IP-Adresse (danach HTTP 429); die Adressen von Cloudflare teilen sich viele Nutzer. Nach einem Fehler fragt der Worker 3 Minuten lang nicht mehr und gibt bis zu 10 Minuten lang die letzten Daten aus („ältere Daten“). Ohne Daten blendet `dashboard-luft.html` die Auswertung aus; die eingebettete Live-Karte lädt direkt bei adsb.lol und ist davon unabhängig. adsb.fi lehnt Abrufe von Cloudflare ab (HTTP 403).
 - Reisewarnungen werden 30 Minuten zwischengespeichert.
 - Die Vorhersage wird 5 Minuten zwischengespeichert.
 - Die Daten werden 60 Sekunden zwischengespeichert; Warnungen sind also höchstens 1 Minute älter als bei NINA.

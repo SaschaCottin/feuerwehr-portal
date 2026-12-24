@@ -61,7 +61,12 @@
   <!-- Dashboard -->
   <script src="ep-dashboard.js?v=20261203j"></script>
   <script src="Daten_OSM.js"></script>
-  <script src="ep-dashboard-luft.js?v=20261224a"></script>
+  <script src="ep-dashboard-luft.js?v=20261224b"></script>
+  <style>
+    #ep-root .ep-lf-live { display: block; width: 100%; height: 560px; border: 0; background: #0b0f15; }
+    #ep-root .ep-lf-ohne [data-lf-daten] { display: none !important; }   /* Auswertung nur zeigen, wenn der Worker Positionen liefert */
+    @media (max-width: 620px) { #ep-root .ep-lf-live { height: 420px; } }
+  </style>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -92,7 +97,7 @@
   <nav class="db-nav" id="ep-mainNav"></nav>
 
   <div class="layout-wrapper ep-breit ep-db-seite">
-    <main class="db-main ep-db" data-lage="luft">
+    <main class="db-main ep-db ep-lf-ohne" data-lage="luft">
 
       <div class="ep-db-leiste">
         <div class="ep-db-leiste-titel"><span class="ep-db-live"></span>Lage-Dashboard Luftverkehr <small>Koblenz und Umgebung</small></div>
@@ -106,13 +111,15 @@
       </div>
 
       <div class="ep-db-gitter ep-db-vier" id="ep-dbKpis">
-        <a class="ep-db-kachel ep-db-kpi" id="ep-lfAnzahl" href="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9" target="_blank" rel="noopener"><div class="ep-db-titel">Luftfahrzeuge</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
-        <a class="ep-db-kachel ep-db-kpi" id="ep-lfHeli" href="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9" target="_blank" rel="noopener"><div class="ep-db-titel">Hubschrauber</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
-        <a class="ep-db-kachel ep-db-kpi" id="ep-lfTief" href="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9" target="_blank" rel="noopener"><div class="ep-db-titel">Tiefflug</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
-        <a class="ep-db-kachel ep-db-kpi" id="ep-lfNot" href="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9" target="_blank" rel="noopener"><div class="ep-db-titel">Notfall-Transponder</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
-        <section class="ep-db-kachel ep-db-panel ep-db-w7 ep-db-h2"><div class="ep-db-ptitel"><span>Luftlage · Drohnen-Geozonen <small class="ep-wn-meta" id="ep-lfStand"></small></span><a class="ep-db-mehr" href="https://maptool-dipul.dfs.de/" target="_blank" rel="noopener">dipul-Karte ›</a></div><div id="ep-dbKarte" class="ep-db-karte" data-ebenen="dipul" data-zoom="9"></div><div class="ep-db-legende"><span><i class="ep-db-farbe" style="background:#ef4444"></i>Rettungshubschrauber</span><span><i class="ep-db-farbe" style="background:#f97316"></i>Hubschrauber</span><span><i class="ep-db-farbe" style="background:#eab308"></i>tief</span><span><i class="ep-db-farbe" style="background:#38bdf8"></i>unter 10.000 ft</span><span><i class="ep-db-farbe" style="background:#cbd5e1"></i>Reiseflug</span><span><i class="ep-db-farbe" style="background:#a855f7"></i>Landeplatz</span><span>Flächen: Drohnen-Geozonen (DFS)</span></div></section>
-        <section class="ep-db-kachel ep-db-panel ep-db-w5 ep-db-h1"><div class="ep-db-ptitel"><span>Hubschrauber, Tiefflieger, Notfälle</span><a class="ep-db-mehr" href="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9" target="_blank" rel="noopener">adsb.lol ›</a></div><div class="ep-db-text" id="ep-lfListe"><div class="ep-db-leer">Wird geladen …</div></div></section>
-        <section class="ep-db-kachel ep-db-panel ep-db-w5"><div class="ep-db-ptitel"><span>Höhenverteilung</span></div><div class="ep-db-text" id="ep-lfHoehen"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <a data-lf-daten class="ep-db-kachel ep-db-kpi" id="ep-lfAnzahl" href="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9" target="_blank" rel="noopener"><div class="ep-db-titel">Luftfahrzeuge</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a data-lf-daten class="ep-db-kachel ep-db-kpi" id="ep-lfHeli" href="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9" target="_blank" rel="noopener"><div class="ep-db-titel">Hubschrauber</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a data-lf-daten class="ep-db-kachel ep-db-kpi" id="ep-lfTief" href="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9" target="_blank" rel="noopener"><div class="ep-db-titel">Tiefflug</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <a data-lf-daten class="ep-db-kachel ep-db-kpi" id="ep-lfNot" href="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9" target="_blank" rel="noopener"><div class="ep-db-titel">Notfall-Transponder</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
+        <!-- Live-Karte: lädt der Browser direkt bei adsb.lol, unabhängig vom Cloudflare-Worker und dessen Abruflimit -->
+        <section class="ep-db-kachel ep-db-panel ep-db-w12"><div class="ep-db-ptitel"><span>Live-Karte Luftverkehr <small class="ep-wn-meta" id="ep-lfStatus"></small></span><a class="ep-db-mehr" href="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9" target="_blank" rel="noopener">adsb.lol ›</a></div><iframe class="ep-lf-live" src="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9&amp;hideSidebar" title="Live-Karte der Luftfahrzeuge um Koblenz (adsb.lol)" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups"></iframe></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w7 ep-db-h2"><div class="ep-db-ptitel"><span>Luftlage · Drohnen-Geozonen <small class="ep-wn-meta" id="ep-lfStand"></small></span><a class="ep-db-mehr" href="https://maptool-dipul.dfs.de/" target="_blank" rel="noopener">dipul-Karte ›</a></div><div id="ep-dbKarte" class="ep-db-karte" data-ebenen="dipul" data-zoom="9"></div><div class="ep-db-legende"><span data-lf-daten><i class="ep-db-farbe" style="background:#ef4444"></i>Rettungshubschrauber</span><span data-lf-daten><i class="ep-db-farbe" style="background:#f97316"></i>Hubschrauber</span><span data-lf-daten><i class="ep-db-farbe" style="background:#eab308"></i>tief</span><span data-lf-daten><i class="ep-db-farbe" style="background:#38bdf8"></i>unter 10.000 ft</span><span data-lf-daten><i class="ep-db-farbe" style="background:#cbd5e1"></i>Reiseflug</span><span><i class="ep-db-farbe" style="background:#a855f7"></i>Landeplatz</span><span>Flächen: Drohnen-Geozonen (DFS)</span></div></section>
+        <section data-lf-daten class="ep-db-kachel ep-db-panel ep-db-w5 ep-db-h1"><div class="ep-db-ptitel"><span>Hubschrauber, Tiefflieger, Notfälle</span><a class="ep-db-mehr" href="https://globe.adsb.lol/?lat=50.357&amp;lon=7.589&amp;zoom=9" target="_blank" rel="noopener">adsb.lol ›</a></div><div class="ep-db-text" id="ep-lfListe"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section data-lf-daten class="ep-db-kachel ep-db-panel ep-db-w5"><div class="ep-db-ptitel"><span>Höhenverteilung</span></div><div class="ep-db-text" id="ep-lfHoehen"><div class="ep-db-leer">Wird geladen …</div></div></section>
         <section class="ep-db-kachel ep-db-panel ep-db-w7 ep-db-h1"><div class="ep-db-ptitel"><span>Flugwetter METAR / TAF</span><a class="ep-db-mehr" href="https://aviationweather.gov/data/metar/?ids=EDFH,EDDK,ETSB,EDDF" target="_blank" rel="noopener">AWC ›</a></div><div class="ep-db-text" id="ep-lfMetar"><div class="ep-db-leer">Wird geladen …</div></div></section>
         <section class="ep-db-kachel ep-db-panel ep-db-w5 ep-db-h1"><div class="ep-db-ptitel"><span>Flugplätze und Landeplätze</span><a class="ep-db-mehr" href="karte.html" target="_self">Einsatzkarte ›</a></div><div class="ep-db-text" id="ep-lfPlaetze"><div class="ep-db-leer">Wird geladen …</div></div></section>
         <a class="ep-db-kachel ep-db-kpi" id="ep-lfWetterKpi" href="https://aviationweather.gov/data/metar/?ids=EDFH,EDDK" target="_blank" rel="noopener"><div class="ep-db-titel">Flugwetter (Hahn)</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
@@ -130,7 +137,7 @@
   </div>
 
   <footer class="db-footer">
-    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Daten: adsb.lol (ODbL), <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>, NOAA Aviation Weather Center, DFS/BKG (dipul), © OpenStreetMap-Mitwirkende (ODbL), DWD, BBK (NINA) – ohne Gewähr.
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Daten: adsb.lol (ODbL), NOAA Aviation Weather Center, DFS/BKG (dipul), © OpenStreetMap-Mitwirkende (ODbL), DWD, BBK (NINA) – ohne Gewähr.
   </footer>
 
 </div>

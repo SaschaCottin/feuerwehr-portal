@@ -1,8 +1,10 @@
 /*
  * ep-dashboard-luft.js – Lagefeld-Dashboard Luftverkehr (dashboard-luft.html)
  *
- * - Luftfahrzeuge im Umkreis von Koblenz live (ADS-B/MLAT über adsb.lol, ODbL; ersatzweise adsb.fi) mit Hubschraubern,
+ * - Luftfahrzeuge im Umkreis von Koblenz live (ADS-B/MLAT über adsb.lol, ODbL) mit Hubschraubern,
  *   Rettungshubschraubern („Christoph“, Rufzeichen CHX…), Tieffliegern und Notfall-Transpondercodes
+ * - Live-Karte von adsb.lol als iframe (dashboard-luft.html), unabhängig vom Worker. Kacheln, Liste und
+ *   Höhenverteilung (Attribut data-lf-daten) erscheinen nur, solange der Worker Positionen liefert.
  * - Flugwetter METAR/TAF der umliegenden Flugplätze (NOAA Aviation Weather Center)
  * - Drohnen-Geozonen (DFS dipul, WMS) als Kartenebene
  * - Flugplätze und Hubschrauberlandeplätze aus OpenStreetMap (Daten_OSM.js, sonst live über Overpass)
@@ -52,6 +54,12 @@ var EP_DB_LUFT = {
     // Luftfahrzeuge (ADS-B)
     // -----------------------------------------------------------------
     var ebene = null, timer = null, letzte = 0;   // letzte = Zeitpunkt der angezeigten Positionen (ms)
+    // Auswertung (Attribut data-lf-daten) ein- oder ausblenden
+    function auswertung(an, text) {
+        var m = document.querySelector('main.ep-db');
+        if (m) m.className = m.className.replace(/\s*ep-lf-ohne/g, '') + (an ? '' : ' ep-lf-ohne');
+        B.$('ep-lfStatus').textContent = text || '';
+    }
     function lfAdsb() {
         return B.aus(K.proxy, '/adsb/v2/point/' + K.mitte.lat.toFixed(4) + '/' + K.mitte.lon.toFixed(4) + '/' + K.radiusNm).then(function (d) {
             var ac = (d.ac || []).filter(function (a) { return a.lat != null && a.lon != null && (a.seen_pos == null || a.seen_pos < 60); });
@@ -94,6 +102,7 @@ var EP_DB_LUFT = {
                         .addTo(ebene);
                 });
             }
+            auswertung(true);
             letzte = d.now ? (d.now < 1e11 ? d.now * 1000 : d.now) : Date.now();   // Sekunden oder Millisekunden
             B.$('ep-lfStand').textContent = 'Positionen ' + B.uhr(letzte) + (d.quelle ? ' · ' + d.quelle : '');
         }).then(null, function (e) {
@@ -103,6 +112,7 @@ var EP_DB_LUFT = {
                 return;
             }
             letzte = 0;
+            auswertung(false, '· Auswertung (Kacheln, Liste) zurzeit nicht verfügbar: ' + (e && e.message || e));
             if (ebene) { ebene.remove(); ebene = null; }   // keine veralteten Positionen auf der Karte
             B.$('ep-lfStand').textContent = '';
             B.$('ep-lfHoehen').innerHTML = '<div class="ep-db-leer">Nicht abrufbar.</div>';
