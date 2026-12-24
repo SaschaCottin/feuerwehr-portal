@@ -8,6 +8,9 @@
  * Ändern, Löschen und Sofortprüfen. Dafür ist das Kennwort des Workers nötig; es bleibt nur bis zum
  * Schließen des Browser-Tabs gespeichert.
  *
+ * Gelesene Ergebnisse werden ausgeblendet (Klick auf die Überschrift, ✓ oder "Alle als gelesen markieren").
+ * Das merkt sich nur der jeweilige Browser; "Gelesene anzeigen" holt sie zurück.
+ *
  * Im Dashboard (dashboard.html, Feld ep-dbUeberwachung) erscheinen die neuesten Ergebnisse; dort NACH
  * ep-dashboard.js einbinden.
  */
@@ -68,6 +71,58 @@ var EP_UEBERWACHUNG = {
     }
 
     // -----------------------------------------------------------------
+    // Gelesen (nur in diesem Browser gespeichert, gemeinsam für Überwachungsseite und Dashboard)
+    // -----------------------------------------------------------------
+    var GELESEN = 'ep-ueberwachung-gelesen', ZEIGEN = 'ep-ueberwachung-gelesene-zeigen';
+    var gelesen = {}, zeigeGelesene = false;
+    function liesGelesen() {
+        gelesen = {};
+        try { JSON.parse(lies(dauerhaft, GELESEN) || '[]').forEach(function (id) { gelesen[id] = true; }); } catch (e) { /* unlesbar: neu beginnen */ }
+        zeigeGelesene = lies(dauerhaft, ZEIGEN) === 'ja';
+    }
+    function setzeGelesen(ids, ja) {
+        liesGelesen();   // Stand anderer Tabs übernehmen
+        ids.forEach(function (id) { if (ja) gelesen[id] = true; else delete gelesen[id]; });
+        // nur merken, was der Dienst noch liefert
+        var da = {};
+        daten.meldungen.forEach(function (m) { da[m.id] = true; });
+        merke(dauerhaft, GELESEN, JSON.stringify(Object.keys(gelesen).filter(function (id) { return da[id]; }).map(Number)));
+        zeichneListen();
+    }
+    function offen(liste) { return liste.filter(function (m) { return !gelesen[m.id]; }); }
+    function zeichneListen() { if ($('ep-ueListe')) zeichneErgebnisse(); zeichneDashboard(); }
+    function haken(m) {
+        var g = !!gelesen[m.id], t = g ? 'Als ungelesen markieren' : 'Als gelesen markieren';
+        return '<button type="button" class="ep-ue-haken" data-ue-haken="' + m.id + '" aria-pressed="' + g + '" title="' + t + '" aria-label="' + t + ': ' + esc(m.titel) + '">' + (g ? '↺' : '✓') + '</button>';
+    }
+    // Bedienzeile über der Liste
+    function gelesenLeiste(liste) {
+        var n = offen(liste).length, g = liste.length - n;
+        return '<span>' + n + ' ungelesen' + (g ? ', ' + g + ' gelesen' : '') + '</span>' +
+            '<button type="button" data-ue-alle' + (n ? '' : ' disabled') + '>Alle als gelesen markieren</button>' +
+            '<button type="button" data-ue-zeigen aria-pressed="' + zeigeGelesene + '"' + (g || zeigeGelesene ? '' : ' disabled') + '>' + (zeigeGelesene ? 'Gelesene ausblenden' : 'Gelesene anzeigen') + '</button>';
+    }
+    function gelesenBedienung() {
+        liesGelesen();
+        function artikelKlick(e) {
+            var a = e.target.closest && e.target.closest('a[data-ue-id]');
+            // erst nach dem Öffnen neu zeichnen
+            if (a && (e.type === 'click' || e.button === 1)) setTimeout(function () { setzeGelesen([+a.getAttribute('data-ue-id')], true); }, 150);
+        }
+        document.addEventListener('click', artikelKlick);
+        document.addEventListener('auxclick', artikelKlick);
+        document.addEventListener('click', function (e) {
+            var k = e.target.closest && e.target.closest('[data-ue-haken],[data-ue-alle],[data-ue-zeigen]');
+            if (!k || !daten) return;
+            if (k.hasAttribute('data-ue-haken')) { var id = +k.getAttribute('data-ue-haken'); setzeGelesen([id], !gelesen[id]); }
+            else if (k.hasAttribute('data-ue-alle')) setzeGelesen(($('ep-ueListe') ? gefiltert() : daten.meldungen).map(function (m) { return m.id; }), true);
+            else { zeigeGelesene = !zeigeGelesene; merke(dauerhaft, ZEIGEN, zeigeGelesene ? 'ja' : null); zeichneListen(); }
+        });
+        // Änderung in einem anderen Tab
+        window.addEventListener('storage', function (e) { if (e.key === GELESEN || e.key === ZEIGEN) { liesGelesen(); if (daten) zeichneListen(); } });
+    }
+
+    // -----------------------------------------------------------------
     // Ergebnisse
     // -----------------------------------------------------------------
     function name(id) {
@@ -79,26 +134,31 @@ var EP_UEBERWACHUNG = {
     }
     function zeile(m) {
         var u = link(m.url), t = m.text;
-        return '<li class="ep-wn-zeile ep-nr-zeile"><div class="ep-nr-kopf">' +
+        return '<li class="ep-wn-zeile ep-nr-zeile' + (gelesen[m.id] ? ' ep-ue-gelesen' : '') + '">' + haken(m) + '<div class="ep-nr-kopf">' +
             '<span class="ep-rg-kat ep-ue-' + (m.art === 'text' ? 'text' : 'artikel') + '">' + (m.art === 'text' ? 'Textänderung' : 'Neuer Artikel') + '</span>' +
             '<span class="ep-nr-dach">' + esc(name(m.seite)) + '</span>' +
             (zuletzt && m.zeit > zuletzt ? '<span class="ep-nr-eil ep-rg-neu">neu</span>' : '') + '</div>' +
-            '<div class="ep-nr-titel">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(m.titel) + '</a>' : esc(m.titel)) + '</div>' +
+            '<div class="ep-nr-titel">' + (u ? '<a href="' + esc(u) + '" data-ue-id="' + m.id + '" target="_blank" rel="noopener noreferrer">' + esc(m.titel) + '</a>' : esc(m.titel)) + '</div>' +
             (t ? '<ul class="ep-ue-aenderung">' + abschnitte(t.neu, 'plus', 'Neu:') + abschnitte(t.weg, 'minus', 'Entfallen:') +
                 (t.mehr ? '<li>und ' + (+t.mehr) + ' weitere Abschnitte</li>' : '') + '</ul>' : '') +
             '<div class="ep-wn-meta">entdeckt ' + esc(zeit(m.zeit)) + '</div></li>';
     }
-    function zeichneErgebnisse() {
-        var box = $('ep-ueListe');
-        if (!daten) { box.innerHTML = '<div class="empty-message">' + (fehler ? 'Keine Ergebnisse abrufbar.' : 'Wird geladen …') + '</div>'; $('ep-ueTreffer').textContent = ''; return; }
+    function gefiltert() {
         var wort = filter.text.toLowerCase();
-        var liste = daten.meldungen.filter(function (m) {
+        return daten.meldungen.filter(function (m) {
             return (!filter.seite || String(m.seite) === filter.seite) &&
                 (!wort || (m.titel + ' ' + name(m.seite) + ' ' + (m.text ? (m.text.neu || []).concat(m.text.weg || []).join(' ') : '')).toLowerCase().indexOf(wort) > -1);
         });
+    }
+    function zeichneErgebnisse() {
+        var box = $('ep-ueListe');
+        if (!daten) { box.innerHTML = '<div class="empty-message">' + (fehler ? 'Keine Ergebnisse abrufbar.' : 'Wird geladen …') + '</div>'; $('ep-ueTreffer').textContent = ''; return; }
+        var alle = gefiltert(), liste = zeigeGelesene ? alle : offen(alle);
+        $('ep-ueGelesen').innerHTML = alle.length ? gelesenLeiste(alle) : '';
         $('ep-ueTreffer').textContent = liste.length ? '(' + liste.length + ')' : '';
         if (!liste.length) {
             box.innerHTML = '<div class="empty-message">' + (!daten.seiten.length ? 'Noch keine Seite eingetragen.' :
+                alle.length ? 'Alles gelesen.' :
                 daten.meldungen.length ? 'Kein Ergebnis passt zum Filter.' : 'Noch nichts Neues. Gemeldet wird, was nach dem Eintragen einer Seite hinzukommt.') + '</div>';
             return;
         }
@@ -273,18 +333,24 @@ var EP_UEBERWACHUNG = {
     }
 
     // Feld im Dashboard: neueste Ergebnisse, wird mit dem Dashboard aktualisiert
+    function zeichneDashboard() {
+        var box = $('ep-dbUeberwachung');
+        if (!box || !daten) return;
+        var alle = daten.meldungen, liste = (zeigeGelesene ? alle : offen(alle)).slice(0, K.dashboard);
+        box.innerHTML = (alle.length ? '<div class="ep-ue-gelesenleiste">' + gelesenLeiste(alle) + '</div>' : '') +
+            (liste.length ? '<ul class="ep-db-liste">' + liste.map(function (m) {
+                var u = link(m.url);
+                return '<li' + (gelesen[m.id] ? ' class="ep-ue-gelesen"' : '') + '>' + haken(m) + (u ? '<a href="' + esc(u) + '" data-ue-id="' + m.id + '" target="_blank" rel="noopener noreferrer">' : '') + '<b>' + esc(m.titel) + '</b>' + (u ? '</a>' : '') +
+                    '<span class="ep-wn-meta"> · ' + esc(name(m.seite)) + ' · ' + esc(zeit(m.zeit)) + '</span></li>';
+            }).join('') + '</ul>' : '<div class="ep-db-leer">' + (alle.length ? 'Alles gelesen.' : daten.seiten.length ? 'Noch nichts Neues auf ' + daten.seiten.length + ' überwachten Seiten.' : 'Noch keine Seite eingetragen.') + '</div>');
+    }
     function dashboard() {
         var B = window.epDb, box = $('ep-dbUeberwachung');
         if (!B || !box) return;
         B.zusatz.push(function () {
             return rufe('GET', '/api/status').then(function (d) {
                 daten = { seiten: d.seiten || [], meldungen: d.meldungen || [] };
-                var liste = daten.meldungen.slice(0, K.dashboard);
-                box.innerHTML = liste.length ? '<ul class="ep-db-liste">' + liste.map(function (m) {
-                    var u = link(m.url);
-                    return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' : '') + '<b>' + esc(m.titel) + '</b>' + (u ? '</a>' : '') +
-                        '<span class="ep-wn-meta"> · ' + esc(name(m.seite)) + ' · ' + esc(zeit(m.zeit)) + '</span></li>';
-                }).join('') + '</ul>' : '<div class="ep-db-leer">' + (daten.seiten.length ? 'Noch nichts Neues auf ' + daten.seiten.length + ' überwachten Seiten.' : 'Noch keine Seite eingetragen.') + '</div>';
+                zeichneDashboard();
             }, function () { box.innerHTML = '<div class="ep-db-leer">Überwachung nicht abrufbar.</div>'; });
         });
     }
@@ -292,6 +358,7 @@ var EP_UEBERWACHUNG = {
         // vor dem Start des Dashboards anmelden, sobald das Feld vorhanden ist
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dashboard, true); else dashboard();
         vollbild();
+        gelesenBedienung();
     })();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

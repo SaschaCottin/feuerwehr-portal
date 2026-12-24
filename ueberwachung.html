@@ -12,7 +12,7 @@
     Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-ueberwachung.js, style-sp.css
   -->
 
-  <link rel="stylesheet" href="style-sp.css?v=20261224a">
+  <link rel="stylesheet" href="style-sp.css?v=20261224b">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#b71c1c">
   <link rel="icon" href="fw-logo.png" type="image/png">
@@ -69,7 +69,7 @@
   <script src="ep-sp-listen.js?v=20261203f"></script>
   <script src="ep-menue.js?v=20261224b"></script>
   <!-- Seitenüberwachung: Seite (ep-ueberwachung.js) -->
-  <script src="ep-ueberwachung.js?v=20261224b"></script>
+  <script src="ep-ueberwachung.js?v=20261224c"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -115,6 +115,7 @@
           <select id="ep-ueFilter" class="search-input ep-wn-suche" aria-label="Nach Seite filtern"></select>
           <input type="search" id="ep-ueSuche" class="search-input ep-wn-suche" placeholder="Filtern: Stichwort …" aria-label="Ergebnisse filtern">
         </div>
+        <div class="ep-ue-gelesenleiste" id="ep-ueGelesen"></div>
         <div class="card" id="ep-ueListe"></div>
       </section>
 
@@ -124,7 +125,8 @@
           <button type="button" class="ep-bhf-knopf" id="ep-ueAbmelden" hidden>Bearbeiten beenden</button>
         </div>
         <p>Eingetragene Internetseiten werden rund um die Uhr geprüft, voreingestellt alle 3 Stunden. Neues erscheint oben in den Ergebnissen, das Neueste zuerst.
-          Seitenliste und Ergebnisse sind öffentlich sichtbar, Änderungen nur mit Kennwort möglich.</p>
+          Seitenliste und Ergebnisse sind öffentlich sichtbar, Änderungen nur mit Kennwort möglich.
+          Was du gelesen hast, merkt sich nur dieser Browser.</p>
         <form id="ep-ueAnmelden">
           <label>Kennwort zum Bearbeiten
             <input type="password" id="ep-ueKennwort" class="search-input" autocomplete="current-password" required></label>
