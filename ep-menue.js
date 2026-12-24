@@ -48,6 +48,8 @@ var EP_MENUE = {
         // --- Lage (Feuerwehr) ---
         // Alle wesentlichen Werte auf einen Blick (ep-dashboard.js)
         { text: 'Dashboard', url: 'dashboard.html' },
+        // Übungsplan der Einheit als Liste und Kalender (Daten_Uebungsplan.js, ep-uebungsplan.js)
+        { text: 'Übungsplan', url: 'uebungsplan.html' },
         // Warnungen des Bevölkerungsschutzes (NINA-Schnittstelle, ep-warnungen.js)
         { text: 'Warnlage', url: 'warnungen.html' },
         // Unwetterwarnungen und Vorhersage des DWD je Standort (ep-wetter.js)

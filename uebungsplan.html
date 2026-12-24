@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal - Übungsplan</title>
+  <!--
+    Feuerwehr-Portal – ÜBUNGSPLAN (Doppelklick-Fassung und GitHub Pages)
+    Termine der Einheit als Liste und als Monatskalender, mit Filter, Suche und Kalender-Export (.ics).
+    Termine: Daten_Uebungsplan.js. Einstellungen (z. B. Namen ausblenden): oben in ep-uebungsplan.js.
+    Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, Daten_Uebungsplan.js, ep-uebungsplan.js, style-sp.css
+  -->
+
+  <link rel="stylesheet" href="style-sp.css?v=20261203f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#b71c1c">
+  <link rel="icon" href="fw-logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+
+    /* ---------- Übungsplan (nur diese Seite) ---------- */
+    #ep-root .ep-up { --up-uebung: #b71c1c; --up-dienst: #2e7d32; --up-veranstaltung: #1565c0; --up-bereitschaft: #f9a825; }
+    #ep-root .ep-up-steuerung { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; }
+    #ep-root .ep-up-umschalter { display: inline-flex; border: 1px solid #e6d3cf; border-radius: 6px; overflow: hidden; }
+    #ep-root .ep-up-umschalter button { border: 0; background: #fff; color: var(--brand-color); padding: 7px 16px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    #ep-root .ep-up-umschalter button + button { border-left: 1px solid #e6d3cf; }
+    #ep-root .ep-up-umschalter button[aria-pressed="true"] { background: var(--brand-color); color: #fff; }
+    #ep-root .ep-up-suche { flex: 1 1 200px; max-width: 320px; padding: 7px 10px; border: 1px solid #e6d3cf; border-radius: 6px; font: inherit; font-size: 13px; }
+    #ep-root .ep-up-filterzeile { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 10px; font-size: 13px; }
+    #ep-root .ep-up-filter { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    #ep-root .ep-up-filter span { color: var(--text-muted); font-size: 12px; }
+    #ep-root .ep-up-farbe { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--up-c); }
+    #ep-root .ep-up-filter input { margin: 0; }
+    #ep-root #ep-upArten { display: inline-flex; flex-wrap: wrap; gap: 6px 16px; }
+    #ep-root .ep-up-filter { --up-c: var(--up-uebung); }
+    #ep-root .ep-up-f-dienst { --up-c: var(--up-dienst); }
+    #ep-root .ep-up-f-veranstaltung { --up-c: var(--up-veranstaltung); }
+    #ep-root .ep-up-f-bereitschaft { --up-c: var(--up-bereitschaft); }
+    #ep-root .ep-up-filter-trenner { width: 1px; height: 16px; background: var(--border-color); }
+
+    #ep-root .ep-up-naechster-box { margin-top: 14px; padding: 10px 14px; border-radius: 6px; background: #fff4f2; border-left: 4px solid var(--brand-color); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    #ep-root .ep-up-n-titel { color: var(--brand-color); font-weight: 600; }
+
+    #ep-root .ep-up-monat { font-size: 15px; font-weight: 700; color: var(--brand-color); margin: 22px 0 8px; display: flex; align-items: center; gap: 10px; }
+    #ep-root .ep-up-monat span { font-weight: 400; font-size: 12px; color: var(--text-muted); }
+    #ep-root .ep-up-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    #ep-root .ep-up-eintrag { display: flex; gap: 14px; align-items: flex-start; background: var(--bg-card, #fff); border: 1px solid var(--border-color); border-left: 4px solid var(--up-c, var(--up-uebung)); border-radius: 8px; padding: 10px 12px; }
+    #ep-root .ep-up-r-dienst { --up-c: var(--up-dienst); }
+    #ep-root .ep-up-r-veranstaltung { --up-c: var(--up-veranstaltung); }
+    #ep-root .ep-up-r-bereitschaft { --up-c: var(--up-bereitschaft); background: #fffbea; }
+    #ep-root .ep-up-eintrag.ep-up-vorbei { opacity: .55; }
+    #ep-root .ep-up-eintrag.ep-up-naechster { box-shadow: 0 0 0 2px var(--brand-color); }
+    #ep-root .ep-up-datum { flex: 0 0 52px; text-align: center; line-height: 1.1; }
+    #ep-root .ep-up-wt, #ep-root .ep-up-mon { display: block; font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+    #ep-root .ep-up-tag { display: block; font-size: 24px; font-weight: 700; color: var(--text-main, #1f2937); }
+    #ep-root .ep-up-inhalt { flex: 1; min-width: 0; }
+    #ep-root .ep-up-zeile1 { font-size: 12.5px; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+    #ep-root .ep-up-marke-naechster { background: var(--brand-color); color: #fff; border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 600; }
+    #ep-root .ep-up-thema { font-size: 15px; font-weight: 600; margin: 2px 0; }
+    #ep-root .ep-up-hinweis { font-size: 13px; }
+    #ep-root .ep-up-fuss { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 4px; font-size: 12.5px; color: var(--text-muted); }
+    #ep-root .ep-up-art { border-radius: 4px; padding: 1px 7px; font-size: 11px; font-weight: 600; color: #fff; background: var(--up-uebung); }
+    #ep-root .ep-up-art-dienst { background: var(--up-dienst); }
+    #ep-root .ep-up-art-veranstaltung { background: var(--up-veranstaltung); }
+    #ep-root .ep-up-art-bereitschaft { background: var(--up-bereitschaft); color: #3b2f00; }
+    #ep-root .ep-up-korr { font-style: italic; font-size: 11.5px; cursor: help; }
+    #ep-root button.ep-up-ics { flex: 0 0 auto; align-self: center; border: 1px solid #e6d3cf; background: #fff; color: var(--brand-color); border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+    #ep-root button.ep-up-ics:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+    #ep-root .ep-up-info { font-size: 12.5px; color: var(--text-muted); margin-top: 12px; }
+    #ep-root button.ep-up-klein { padding: 3px 10px; font-size: 12px; }
+
+    /* Kalender */
+    #ep-root .ep-up-kalkopf { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    #ep-root .ep-up-kalkopf h3 { font-size: 18px; color: var(--brand-color); margin: 0 auto 0 0; min-width: 160px; }
+    #ep-root .ep-up-kopfzeile, #ep-root .ep-up-raster { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    #ep-root .ep-up-kopfzeile div { font-size: 12px; font-weight: 600; color: var(--text-muted); text-align: center; padding: 4px 0; }
+    #ep-root .ep-up-raster { border-top: 1px solid var(--border-color); border-left: 1px solid var(--border-color); background: #fff; border-radius: 6px; overflow: hidden; }
+    #ep-root .ep-up-zelle { min-height: 96px; border: 0; border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); background: #fff; padding: 4px 0 6px; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    #ep-root .ep-up-zelle:hover { background: #fbf6f5; }
+    #ep-root .ep-up-zelle:focus-visible { outline: 2px solid var(--brand-color); outline-offset: -2px; }
+    #ep-root .ep-up-we { background: #fcfaf9; }
+    #ep-root .ep-up-anders { background: #f6f3f2; }
+    #ep-root .ep-up-anders .ep-up-zahl { color: #b5aaa7; }
+    #ep-root .ep-up-gewaehlt { background: #fff1ee; box-shadow: inset 0 0 0 2px var(--brand-color); }
+    #ep-root .ep-up-zahl { font-size: 12.5px; font-weight: 600; padding: 0 6px; align-self: flex-end; }
+    #ep-root .ep-up-heute .ep-up-zahl { background: var(--brand-color); color: #fff; border-radius: 10px; padding: 0 7px; margin-right: 4px; }
+    #ep-root .ep-up-chip { display: block; margin: 0 4px; padding: 2px 5px; border-radius: 4px; font-size: 11.5px; line-height: 1.3; color: #fff; background: var(--up-uebung); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #ep-root .ep-up-chip b { font-weight: 700; }
+    #ep-root .ep-up-c-dienst { background: var(--up-dienst); }
+    #ep-root .ep-up-c-veranstaltung { background: var(--up-veranstaltung); }
+    #ep-root .ep-up-c-bereitschaft { background: var(--up-bereitschaft); color: #3b2f00; }
+    #ep-root .ep-up-chip.ep-up-anfang { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    #ep-root .ep-up-chip.ep-up-mitte { margin-left: 0; margin-right: 0; border-radius: 0; }
+    #ep-root .ep-up-chip.ep-up-ende { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    #ep-root .ep-up-chip.ep-up-vorbei { opacity: .5; }
+    #ep-root .ep-up-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+    #ep-root .ep-up-hinweisliste { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text-muted); }
+
+    @media (max-width: 700px) {
+      #ep-root .ep-up-zelle { min-height: 52px; align-items: center; padding: 4px 0; }
+      #ep-root .ep-up-zahl { align-self: center; padding: 0 4px; }
+      #ep-root .ep-up-heute .ep-up-zahl { margin-right: 0; }
+      /* mobil: statt Text nur farbige Striche je Termin */
+      #ep-root .ep-up-chip { font-size: 0; height: 5px; padding: 0; margin: 0 3px; width: calc(100% - 6px); }
+      #ep-root .ep-up-chip.ep-up-anfang, #ep-root .ep-up-chip.ep-up-mitte, #ep-root .ep-up-chip.ep-up-ende { width: 100%; }
+      #ep-root .ep-up-eintrag { gap: 10px; padding: 8px 10px; flex-wrap: wrap; }
+      #ep-root .ep-up-datum { flex-basis: 40px; }
+      #ep-root .ep-up-tag { font-size: 20px; }
+      #ep-root button.ep-up-ics { margin-left: 50px; }
+      #ep-root .ep-up-suche { max-width: none; }
+    }
+  </style>
+
+  <script>
+  // Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in Daten_Uebungsplan.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <script src="ep-sp-listen.js?v=20261203f"></script>
+  <script src="ep-menue.js?v=20261224a"></script>
+  <!-- Übungsplan: Termine und Seite -->
+  <script src="Daten_Uebungsplan.js?v=20261224a"></script>
+  <script src="ep-uebungsplan.js?v=20261224a"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> herunterladen
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen.
+</div>
+
+<div id="ep-root">
+
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <img class="fw-wappen" src="fw-logo.png" alt="Feuerwehr – Löschen, Retten, Bergen, Schützen – zur Startseite">
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle"><span class="ep-untertitel">Freiwillige Feuerwehr Koblenz – Einheit 39 Güls</span><span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper ep-breit">
+    <main class="db-main ep-wn ep-up">
+
+      <section class="ep-bhf-suche-gross">
+        <div class="ep-tf-zeile">
+          <h2 id="ep-upTitel">Übungsplan</h2>
+          <span class="ep-bhf-stand" id="ep-upStand"></span>
+          <button type="button" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-upIcsAlle" title="Alle kommenden Termine (mit den gewählten Filtern) als .ics-Datei für Outlook, Google oder das Handy">Alle in Kalender übernehmen</button>
+        </div>
+        <p>Übungen, Dienste, Veranstaltungen und Bereitschaftswochen der Einheit. Mit „Kalender“ lässt sich ein Termin
+          in den eigenen Kalender übernehmen.</p>
+
+        <div class="ep-up-steuerung">
+          <div class="ep-up-umschalter" role="group" aria-label="Ansicht">
+            <button type="button" id="ep-upAnsichtListe" aria-pressed="true">Liste</button>
+            <button type="button" id="ep-upAnsichtKalender" aria-pressed="false">Kalender</button>
+          </div>
+          <input type="search" class="ep-up-suche" id="ep-upSuche" placeholder="Suchen: Thema oder Name …" aria-label="Termine durchsuchen">
+        </div>
+        <div class="ep-up-filterzeile">
+          <span id="ep-upArten"></span>
+          <label class="ep-up-filter-vergangene" id="ep-upVergangeneFeld"><input type="checkbox" id="ep-upVergangene"> vergangene Termine zeigen</label>
+        </div>
+        <div class="ep-up-naechster-box" id="ep-upNaechster" hidden aria-live="polite"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt" id="ep-upListeBereich">
+        <div id="ep-upListe"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt" id="ep-upKalenderBereich" hidden>
+        <div class="ep-up-kalkopf">
+          <h3 id="ep-upMonatTitel" aria-live="polite"></h3>
+          <button type="button" class="ep-bhf-knopf" id="ep-upZurueck" aria-label="Vorheriger Monat">&#8249; Zurück</button>
+          <button type="button" class="ep-bhf-knopf" id="ep-upHeute">Heute</button>
+          <button type="button" class="ep-bhf-knopf" id="ep-upVor" aria-label="Nächster Monat">Vor &#8250;</button>
+        </div>
+        <div id="ep-upRaster"></div>
+        <div id="ep-upTag"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Hinweise</h2>
+        <ul class="ep-up-hinweisliste" id="ep-upHinweise"></ul>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Übungsplan der Einheit 39 Güls – Änderungen vorbehalten.
+  </footer>
+
+</div>
+
+</body>
+</html>
