@@ -81,7 +81,7 @@ var EP_LAGEBILD = {
         webseite: 'https://odlinfo.bfs.de/'
     },
 
-    // Wasserstandsvorhersage. id = Name oder Nummer bei PEGELONLINE (Messwerte, Hochwassermarken); Vorhersage je Pegel:
+    // Wasserstandsvorhersage (Lagebild und Dashboard Hochwasser). id = Name oder Nummer bei PEGELONLINE (Messwerte, Hochwassermarken); Vorhersage je Pegel:
     //   ohne weitere Angabe  WSV (PEGELONLINE, Zeitreihe "WV") – nur wenige Rheinpegel
     //   hvz: '<Nummer>'      Hochwasservorhersagezentrale RLP, über die Weiterleitung aus hochwasserRlp (Mosel)
     //   nurMessung: true     für diesen Pegel gibt es keine Vorhersage, nur Messwerte zeigen
@@ -177,6 +177,9 @@ var EP_LAGEBILD = {
     }
     var holeAutobahn = abrufer(K.autobahn), holePegel = abrufer(K.pegel), holeNina = abrufer(K.nina);
     var holeHwRlp = abrufer(K.hochwasserRlp), holeOdl = abrufer(K.strahlung), holeVorhersage = abrufer(K.pegelVorhersage);
+    // auch für das Dashboard Hochwasser (ep-dashboard-lagen.js)
+    K.holePrognose = holePrognose;
+    K.hoechsterWert = hoechster;
 
     // Status je Quelle für die Übersicht oben
     var status = { autobahn: null, pegel: null, vorhersage: null, hwrlp: null, feuer: null, nina: null, odl: null };

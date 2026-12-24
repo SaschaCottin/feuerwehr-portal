@@ -10,10 +10,8 @@ var EP_DB_LAGEN = {
     hochwasser: {
         // Bundeswasserstraßen (PEGELONLINE): Gewässer und die Pegel, die als Band gezeigt werden (Name wie bei PEGELONLINE)
         gewaesser: ['RHEIN', 'MOSEL', 'LAHN'],
-        hauptpegel: ['MAINZ', 'KAUB', 'KOBLENZ', 'ANDERNACH', 'BONN', 'Trier UP', 'Cochem', 'Kalkofen neu', 'Leun neu'],
+        hauptpegel: ['MAINZ', 'KOBLENZ', 'ANDERNACH', 'BONN', 'Trier UP', 'Cochem', 'Kalkofen neu', 'Leun neu'],
         moselPegel: 'Cochem',
-        // Rheinpegel mit Vorhersage der WSV
-        vorhersagePegel: [{ id: 'KOBLENZ', name: 'Koblenz (Rhein)' }, { id: 'KAUB', name: 'Kaub (Rhein)' }, { id: 'OESTRICH', name: 'Oestrich (Rhein)' }],
         // Niederschlag in den Einzugsgebieten (Open-Meteo)
         regenOrte: [
             { name: 'Koblenz', lat: 50.3569, lon: 7.5890 },
@@ -223,27 +221,33 @@ var EP_DB_LAGEN = {
         }).then(null, function (e) { B.fehlerKachel('ep-hwLand', e); B.$('ep-hwGebiete').innerHTML = '<div class="ep-db-leer">Hochwassermeldedienst RLP nicht abrufbar.</div>'; });
     }
 
-    // Rhein-Vorhersage: drei kleine Diagramme
+    // Wasserstandsvorhersage: kleine Diagramme; Pegel und Abruf wie im Lagebild (EP_LAGEBILD.pegelVorhersage)
     function hwVorhersage() {
         var V = window.EP_LAGEBILD && EP_LAGEBILD.pegelVorhersage;
         if (!V) return Promise.resolve();
-        return Promise.all(EP_DB_LAGEN.hochwasser.vorhersagePegel.map(function (pg) {
+        return Promise.all(V.pegel.map(function (pg) {
             var id = encodeURIComponent(pg.id);
             return Promise.all([
                 B.aus(V.api, '/stations/' + id + '/W/measurements.json?start=' + (V.rueckblick || 'P2D')),
-                B.aus(V.api, '/stations/' + id + '/WV/measurements.json').then(null, function () { return []; }),
+                EP_LAGEBILD.holePrognose(pg).then(null, function () { return { punkte: [], fehler: true }; }),
                 B.aus(V.api, '/stations/' + id + '/W.json?includeCharacteristicValues=true').then(null, function () { return {}; })
             ]).then(function (r) {
                 var gem = (r[0] || []).map(function (p) { return { t: new Date(p.timestamp).getTime(), w: p.value }; });
-                var vh = (r[1] || []).filter(function (p) { return p.type === 'forecast'; }).map(function (p) { return { t: new Date(p.timestamp).getTime(), w: p.value }; });
+                var prog = r[1], vh = prog.punkte.filter(function (p) { return p.typ === 'forecast'; });
                 var cv = {}; ((r[2] && r[2].characteristicValues) || []).forEach(function (c) { cv[c.shortname] = c.value; });
-                var akt = gem[gem.length - 1], max = vh.filter(function (p) { return p.t > Date.now(); }).reduce(function (m, p) { return !m || p.w > m.w ? p : m; }, null);
+                var akt = gem[gem.length - 1], max = EP_LAGEBILD.hoechsterWert(vh);
+                // Stauregulierte Pegel: unterhalb von "ab" ist die Vorhersage nur eine konstante Linie ohne Aussage
+                var unterAb = !!(max && prog.ab && max.w <= prog.ab);
+                var stoerung = !akt && r[2] && r[2].comment ? r[2].comment.shortDescription : '';
+                var text = (akt ? zahl(akt.w) + ' cm' : 'keine aktuellen Messwerte' + (stoerung ? ': ' + B.esc(stoerung) : '')) +
+                    (unterAb ? ' · Vorhersage <b>nicht über ' + zahl(prog.ab) + ' cm</b>' : max ? ' · Vorhersage max. <b>' + zahl(max.w) + ' cm</b>' :
+                        pg.nurMessung ? ' · keine amtliche Vorhersage' : prog.fehler ? ' · Vorhersage nicht abrufbar' : '');
                 var linien = []; if (cv.MW) linien.push({ w: cv.MW, name: 'MW', farbe: '#4ade80' }); if (cv.M_I) linien.push({ w: cv.M_I, name: 'HSW I', farbe: '#fb923c' });
-                return '<div class="ep-db-vh"><div class="ep-db-vh-kopf"><b>' + B.esc(pg.name) + '</b><span>' + (akt ? zahl(akt.w) + ' cm' : '–') + (max ? ' · Vorhersage max. <b>' + zahl(max.w) + ' cm</b>' : '') + '</span></div>' +
+                return '<div class="ep-db-vh"><div class="ep-db-vh-kopf"><b>' + B.esc(pg.name) + '</b><span>' + text + '</span></div>' +
                     B.liniendiagramm([{ punkte: gem, farbe: '#60a5fa' }, { punkte: vh, farbe: '#f87171', strich: '6 4' }], { hoehe: 120, linien: linien }) + '</div>';
             }, function () { return '<div class="ep-db-vh"><div class="ep-db-vh-kopf"><b>' + B.esc(pg.name) + '</b><span>nicht abrufbar</span></div></div>'; });
         })).then(function (teile) {
-            B.$('ep-hwVorhersage').innerHTML = teile.join('') + '<div class="ep-db-legende"><span style="color:#60a5fa">━ gemessen</span><span style="color:#f87171">┅ Vorhersage WSV</span><span style="color:#4ade80">– – Mittelwasser</span><span style="color:#fb923c">– – Hochwassermarke I</span></div>';
+            B.$('ep-hwVorhersage').innerHTML = teile.join('') + '<div class="ep-db-legende"><span style="color:#60a5fa">━ gemessen</span><span style="color:#f87171">┅ Vorhersage (Rhein: WSV, Mosel: HVZ RLP)</span><span style="color:#4ade80">– – Mittelwasser</span><span style="color:#fb923c">– – Hochwassermarke I</span></div>';
         });
     }
 

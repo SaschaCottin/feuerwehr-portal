@@ -45,7 +45,7 @@
   <!-- Einstellungen der Einzelseiten (deren Seitenaufbau startet hier nicht) -->
   <script src="ep-warnungen.js?v=20261203f"></script>
   <script src="ep-wetter.js?v=20261203f"></script>
-  <script src="ep-lagebild.js?v=20261224a"></script>
+  <script src="ep-lagebild.js?v=20261224b"></script>
   <script src="ep-nachrichten.js?v=20261203f"></script>
   <script src="ep-sonne.js?v=20261203f"></script>
   <!-- Kartenbibliothek (lokal, sonst aus dem Internet) -->
@@ -58,7 +58,7 @@
   </script>
   <!-- Dashboard -->
   <script src="ep-dashboard.js?v=20261203j"></script>
-  <script src="ep-dashboard-lagen.js?v=20261224a"></script>
+  <script src="ep-dashboard-lagen.js?v=20261224b"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -111,7 +111,7 @@
         <a class="ep-db-kachel ep-db-kpi" id="ep-hwRegenK" href="wetter.html"><div class="ep-db-titel">Niederschlag</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
         <a class="ep-db-kachel ep-db-kpi" id="ep-dbDwd" href="wetter.html"><div class="ep-db-titel">Regen-/Tauwetter-Warnung</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
         <a class="ep-db-kachel ep-db-kpi" id="ep-dbNina" href="warnungen.html"><div class="ep-db-titel">Hochwassermeldungen NINA</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
-        <section class="ep-db-kachel ep-db-panel ep-db-w7"><div class="ep-db-ptitel"><span>Rhein · Wasserstandsvorhersage der WSV</span><a class="ep-db-mehr" href="lagebild.html" target="_self" rel="noopener">Lagebild ›</a></div><div class="ep-db-grafik" id="ep-hwVorhersage"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w7"><div class="ep-db-ptitel"><span>Wasserstandsvorhersage Rhein und Mosel</span><a class="ep-db-mehr" href="lagebild.html" target="_self" rel="noopener">Lagebild ›</a></div><div class="ep-db-grafik" id="ep-hwVorhersage"><div class="ep-db-leer">Wird geladen …</div></div></section>
         <section class="ep-db-kachel ep-db-panel ep-db-w5 ep-db-h2"><div class="ep-db-ptitel"><span>Pegelkarte · Radar, Warnungen, Pegel</span><a class="ep-db-mehr" href="karte.html" target="_self" rel="noopener">Einsatzkarte ›</a></div><div id="ep-dbKarte" class="ep-db-karte" data-ebenen="radar,warn" data-zoom="9"></div><div class="ep-db-legende"><span><i class="ep-db-farbe" style="background:#22c55e"></i>normal</span><span><i class="ep-db-farbe" style="background:#ef4444"></i>über MHW</span><span><i class="ep-db-farbe" style="background:#38bdf8"></i>niedrig</span><span>Landespegel in LfU-Farben</span></div></section>
         <section class="ep-db-kachel ep-db-panel ep-db-w7"><div class="ep-db-ptitel"><span>Hauptpegel · Stand im Vergleich zu Niedrig-, Mittel- und Hochwasser</span><a class="ep-db-mehr" href="https://www.pegelonline.wsv.de/" target="_blank" rel="noopener">PEGELONLINE ›</a></div><div class="ep-db-text " id="ep-hwBand"><div class="ep-db-leer">Wird geladen …</div></div></section>
         <section class="ep-db-kachel ep-db-panel ep-db-w5"><div class="ep-db-ptitel"><span>Hochwassergefahr nach Gebieten (LfU RLP)</span><a class="ep-db-mehr" href="https://www.hochwasser.rlp.de/" target="_blank" rel="noopener">hochwasser.rlp.de ›</a></div><div class="ep-db-text " id="ep-hwGebiete"><div class="ep-db-leer">Wird geladen …</div></div></section>
