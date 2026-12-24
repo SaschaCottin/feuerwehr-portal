@@ -7,7 +7,7 @@
  * Bei Änderungen an der Dateiliste VERSION hochzählen.
  * Nach Änderungen an CSS/Skripten in den HTML-Seiten die Kennung ?v=… erneuern (erzwingt Neuladen).
  */
-var VERSION = 'fw-portal-v16';
+var VERSION = 'fw-portal-v17';
 var KERN = [
   './', 'index.html', 'dashboard.html', 'ep-dashboard.js', 'dashboard-hochwasser.html', 'dashboard-waldbrand.html', 'dashboard-verkehr.html', 'ep-dashboard-lagen.js',
   'dashboard-bahn.html', 'ep-dashboard-bahn.js', 'dashboard-luft.html', 'ep-dashboard-luft.js', 'gleisplan.html', 'dashboard-nachrichten.html', 'ep-gleisplan.js', 'ep-bahnhoefe.js', 'ep-regional.js', 'warnungen.html', 'wetter.html', 'lagebild.html', 'karte.html', 'hilfen.html', 'nachrichten.html', 'quellen.html', 'ep-quellen.js', 'Daten_Quellen.js',

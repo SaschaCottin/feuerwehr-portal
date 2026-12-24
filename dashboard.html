@@ -12,7 +12,7 @@
   -->
 
   <link rel="stylesheet" href="leaflet.css">
-  <link rel="stylesheet" href="style-sp.css?v=20261203k">
+  <link rel="stylesheet" href="style-sp.css?v=20261224a">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#b71c1c">
   <link rel="icon" href="fw-logo.png" type="image/png">
@@ -60,6 +60,8 @@
   <script src="ep-dashboard.js?v=20261203j"></script>
   <script src="ep-regional.js?v=20261203k"></script>
   <script src="ep-dashboard-lagen.js?v=20261224b"></script>
+  <!-- Seitenüberwachung: Feld "Neueste Ergebnisse" -->
+  <script src="ep-ueberwachung.js?v=20261224b"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -115,6 +117,7 @@
         <a class="ep-db-kachel ep-db-kpi " id="ep-dbSonne" href="wetter.html"><div class="ep-db-titel">Sonne / Dunkelheit</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
         <a class="ep-db-kachel ep-db-kpi " id="ep-dbRegional" href="nachrichten.html#ep-regional"><div class="ep-db-titel">Polizei · Stadt · Presse</div><div class="ep-db-wert">…</div><div class="ep-db-mini"></div><div class="ep-db-info"></div></a>
         <section class="ep-db-kachel ep-db-panel ep-db-w6 ep-db-h1"><div class="ep-db-ptitel"><span>Aktuelle Warnungen im Bereich</span><a class="ep-db-mehr" href="warnungen.html">Warnlage ›</a></div><div class="ep-db-text" id="ep-dbMeldungen"><div class="ep-db-leer">Wird geladen …</div></div></section>
+        <section class="ep-db-kachel ep-db-panel ep-db-w6 ep-db-h1" id="ep-dbUeFeld"><div class="ep-db-ptitel"><span>Seitenüberwachung · Neueste Ergebnisse</span><span class="ep-ue-rechts"><a class="ep-db-mehr" href="ueberwachung.html">Überwachung ›</a><button type="button" class="ep-db-knopf" data-ue-vollbild="ep-dbUeFeld" title="Nur die Ergebnisse im Vollbild">⛶ Vollbild</button></span></div><div class="ep-db-text" id="ep-dbUeberwachung"><div class="ep-db-leer">Wird geladen …</div></div></section>
         <section class="ep-db-kachel ep-db-panel ep-db-w7"><div class="ep-db-ptitel"><span>Wetter Koblenz · 48 Stunden</span><a class="ep-db-mehr" href="wetter.html">Wetter ›</a></div><div class="ep-db-grafik" id="ep-dbWetterGrafik"><div class="ep-db-leer">Wird geladen …</div></div></section>
         <section class="ep-db-kachel ep-db-panel ep-db-w5 ep-db-h2"><div class="ep-db-ptitel"><span>Lagekarte · Radar und Unwetterwarnungen</span><a class="ep-db-mehr" href="karte.html">Einsatzkarte ›</a></div><div id="ep-dbKarte" class="ep-db-karte"></div></section>
         <section class="ep-db-kachel ep-db-panel ep-db-w7"><div class="ep-db-ptitel"><span>Rhein · Pegel Koblenz mit Vorhersage</span><a class="ep-db-mehr" href="lagebild.html">Lagebild ›</a></div><div class="ep-db-grafik" id="ep-dbPegelGrafik"><div class="ep-db-leer">Wird geladen …</div></div><div class="ep-db-legende"><span style="color:#60a5fa">━ gemessen</span> <span style="color:#f87171">┅ Vorhersage</span></div></section>

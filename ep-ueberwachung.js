@@ -7,6 +7,9 @@
  * das Portal nicht geöffnet ist. Diese Seite zeigt die Ergebnisse (neueste oben) und dient zum Eintragen,
  * Ändern, Löschen und Sofortprüfen. Dafür ist das Kennwort des Workers nötig; es bleibt nur bis zum
  * Schließen des Browser-Tabs gespeichert.
+ *
+ * Im Dashboard (dashboard.html, Feld ep-dbUeberwachung) erscheinen die neuesten Ergebnisse; dort NACH
+ * ep-dashboard.js einbinden.
  */
 
 // =====================================================================
@@ -21,7 +24,9 @@ var EP_UEBERWACHUNG = {
     // Anzeige automatisch neu laden, in Sekunden
     aktualisieren: 300,
     // So viele Ergebnisse zunächst zeigen
-    zeilen: 40
+    zeilen: 40,
+    // So viele Ergebnisse im Dashboard
+    dashboard: 50
 };
 
 (function () {
@@ -244,5 +249,49 @@ var EP_UEBERWACHUNG = {
         lade();
         setInterval(function () { if (!document.hidden) lade(); }, Math.max(K.aktualisieren, 60) * 1000);
     }
+
+    // Knöpfe mit data-ue-vollbild="<id>": nur diesen Bereich bildschirmfüllend zeigen, zurück mit Knopf oder Esc
+    function vollbild() {
+        var offen = null, knopf = null;
+        function zu() {
+            if (!offen) return;
+            offen.classList.remove('ep-ue-voll'); knopf.textContent = knopf.getAttribute('data-text'); knopf.setAttribute('aria-pressed', 'false');
+            offen = knopf = null;
+        }
+        document.addEventListener('click', function (e) {
+            var k = e.target.closest && e.target.closest('[data-ue-vollbild]');
+            if (!k) return;
+            if (offen) { if (document.fullscreenElement === offen) document.exitFullscreen(); zu(); return; }
+            offen = $(k.getAttribute('data-ue-vollbild')); knopf = k;
+            k.setAttribute('data-text', k.textContent); k.textContent = '✕ Schließen'; k.setAttribute('aria-pressed', 'true');
+            offen.classList.add('ep-ue-voll');
+            // ohne echte Vollbildfunktion (z. B. iPhone) füllt der Bereich wenigstens das Browserfenster
+            if (offen.requestFullscreen) offen.requestFullscreen().catch(function () {});
+        });
+        document.addEventListener('fullscreenchange', function () { if (document.fullscreenElement !== offen) zu(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') zu(); });
+    }
+
+    // Feld im Dashboard: neueste Ergebnisse, wird mit dem Dashboard aktualisiert
+    function dashboard() {
+        var B = window.epDb, box = $('ep-dbUeberwachung');
+        if (!B || !box) return;
+        B.zusatz.push(function () {
+            return rufe('GET', '/api/status').then(function (d) {
+                daten = { seiten: d.seiten || [], meldungen: d.meldungen || [] };
+                var liste = daten.meldungen.slice(0, K.dashboard);
+                box.innerHTML = liste.length ? '<ul class="ep-db-liste">' + liste.map(function (m) {
+                    var u = link(m.url);
+                    return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' : '') + '<b>' + esc(m.titel) + '</b>' + (u ? '</a>' : '') +
+                        '<span class="ep-wn-meta"> · ' + esc(name(m.seite)) + ' · ' + esc(zeit(m.zeit)) + '</span></li>';
+                }).join('') + '</ul>' : '<div class="ep-db-leer">' + (daten.seiten.length ? 'Noch nichts Neues auf ' + daten.seiten.length + ' überwachten Seiten.' : 'Noch keine Seite eingetragen.') + '</div>';
+            }, function () { box.innerHTML = '<div class="ep-db-leer">Überwachung nicht abrufbar.</div>'; });
+        });
+    }
+    (function () {
+        // vor dem Start des Dashboards anmelden, sobald das Feld vorhanden ist
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dashboard, true); else dashboard();
+        vollbild();
+    })();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

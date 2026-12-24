@@ -12,13 +12,16 @@
     Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-ueberwachung.js, style-sp.css
   -->
 
-  <link rel="stylesheet" href="style-sp.css?v=20261204b">
+  <link rel="stylesheet" href="style-sp.css?v=20261224a">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#b71c1c">
   <link rel="icon" href="fw-logo.png" type="image/png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <style>
     html, body { margin: 0; padding: 0; background: #f7f4f3; }
+    #ep-root .ep-ue-leiste { margin-bottom: 12px; }
+    #ep-root .ep-ue-leiste h2 { margin: 0; color: var(--brand-color); }
+    #ep-root .ep-ue .ep-bhf-suche-gross { margin-bottom: 28px; scroll-margin-top: 12px; }
     #ep-root .ep-ue form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 12px; }
     #ep-root .ep-ue form[hidden], #ep-root .ep-ue button[hidden] { display: none; }
     #ep-root .ep-ue form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); flex: 1 1 170px; }
@@ -66,7 +69,7 @@
   <script src="ep-sp-listen.js?v=20261203f"></script>
   <script src="ep-menue.js?v=20261224b"></script>
   <!-- Seitenüberwachung: Seite (ep-ueberwachung.js) -->
-  <script src="ep-ueberwachung.js?v=20261224a"></script>
+  <script src="ep-ueberwachung.js?v=20261224b"></script>
 </head>
 <body>
 <!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
@@ -99,16 +102,29 @@
   <div class="layout-wrapper ep-breit">
     <main class="db-main ep-wn ep-lb ep-nr ep-ue">
 
-      <section class="ep-bhf-suche-gross">
-        <div class="ep-tf-zeile">
-          <h2>Seitenüberwachung</h2>
+      <section class="ep-wn-abschnitt" id="ep-ueErgebnisse">
+        <div class="ep-tf-zeile ep-ue-leiste">
+          <h2>Ergebnisse <span class="ep-wn-treffer" id="ep-ueTreffer"></span></h2>
           <span class="ep-bhf-stand" id="ep-ueStand">wird geladen …</span>
           <button type="button" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-ueNeuLaden">Aktualisieren</button>
+          <button type="button" class="ep-bhf-knopf" data-ue-vollbild="ep-ueErgebnisse">⛶ Vollbild</button>
+          <a class="ep-bhf-knopf ep-ue-verwalten" href="#ep-ueVerwalten">Seiten verwalten ↓</a>
+        </div>
+        <div id="ep-ueDienst"></div>
+        <div class="ep-wn-filter">
+          <select id="ep-ueFilter" class="search-input ep-wn-suche" aria-label="Nach Seite filtern"></select>
+          <input type="search" id="ep-ueSuche" class="search-input ep-wn-suche" placeholder="Filtern: Stichwort …" aria-label="Ergebnisse filtern">
+        </div>
+        <div class="card" id="ep-ueListe"></div>
+      </section>
+
+      <section class="ep-bhf-suche-gross" id="ep-ueVerwalten">
+        <div class="ep-tf-zeile">
+          <h2>Seiten verwalten</h2>
           <button type="button" class="ep-bhf-knopf" id="ep-ueAbmelden" hidden>Bearbeiten beenden</button>
         </div>
-        <p>Eingetragene Internetseiten werden rund um die Uhr geprüft, voreingestellt alle 3 Stunden. Neues steht unten, das Neueste zuerst.
+        <p>Eingetragene Internetseiten werden rund um die Uhr geprüft, voreingestellt alle 3 Stunden. Neues erscheint oben in den Ergebnissen, das Neueste zuerst.
           Seitenliste und Ergebnisse sind öffentlich sichtbar, Änderungen nur mit Kennwort möglich.</p>
-        <div id="ep-ueDienst"></div>
         <form id="ep-ueAnmelden">
           <label>Kennwort zum Bearbeiten
             <input type="password" id="ep-ueKennwort" class="search-input" autocomplete="current-password" required></label>
@@ -126,15 +142,6 @@
           <button type="submit" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-ueEintragen">Überwachen</button>
         </form>
         <div id="ep-ueHinweis" aria-live="polite"></div>
-      </section>
-
-      <section class="ep-wn-abschnitt">
-        <h2 class="section-title">Ergebnisse <span class="ep-wn-treffer" id="ep-ueTreffer"></span></h2>
-        <div class="ep-wn-filter">
-          <select id="ep-ueFilter" class="search-input ep-wn-suche" aria-label="Nach Seite filtern"></select>
-          <input type="search" id="ep-ueSuche" class="search-input ep-wn-suche" placeholder="Filtern: Stichwort …" aria-label="Ergebnisse filtern">
-        </div>
-        <div class="card" id="ep-ueListe"></div>
       </section>
 
       <section class="ep-wn-abschnitt">

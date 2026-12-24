@@ -1640,6 +1640,17 @@ body.ep-wn-offen { overflow: hidden; }
 #ep-root .ep-db-liste .ep-wn-meta, #ep-root .ep-db .ep-wn-meta { color: #94a3b8; }
 #ep-root .ep-db-mehr-zeile { font-size: 12px; color: #94a3b8; padding-top: 6px; }
 
+/* Seitenüberwachung: Ergebnisse allein bildschirmfüllend (ep-ueberwachung.js, data-ue-vollbild) */
+#ep-root .ep-ue-voll { position: fixed; inset: 0; z-index: 10000; width: 100%; height: 100%; margin: 0; box-sizing: border-box; overflow: auto; border-radius: 0; background: #f7f4f3; padding: 16px 20px; }
+#ep-root .ep-ue-voll .ep-ue-verwalten { display: none; }
+#ep-root .ep-ue-voll .ep-nr-titel { font-size: 18px; }
+#ep-root .ep-ue-voll .ep-nr-dach, #ep-root .ep-ue-voll .ep-nr .ep-wn-meta { font-size: 14px; }
+#ep-root .ep-db-panel.ep-ue-voll { background: #161d28; padding: 0; overflow: hidden; }
+#ep-root .ep-db-panel.ep-ue-voll .ep-db-text { max-height: none; flex: 1 1 auto; }
+#ep-root .ep-db-panel.ep-ue-voll .ep-db-liste li { font-size: 19px; padding: 11px 0; }
+#ep-root .ep-db-panel.ep-ue-voll .ep-wn-meta { font-size: 15px; }
+#ep-root .ep-db-ptitel .ep-ue-rechts { display: flex; align-items: center; gap: 12px; }
+#ep-root .ep-db-ptitel .ep-db-knopf { padding: 3px 9px; font-size: 11px; }
 /* Vollbild für den Lagemonitor */
 #ep-root.ep-db-vollbild .db-header, #ep-root.ep-db-vollbild .db-nav, #ep-root.ep-db-vollbild .db-footer { display: none; }
 #ep-root.ep-db-vollbild .ep-db { min-height: 100vh; }
