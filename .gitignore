@@ -21,3 +21,5 @@ Thumbs.db
 desktop.ini
 # Veröffentlichungs-Skript (nur lokal nötig)
 Veroeffentlichen.cmd
+# Übungspläne als PDF (enthalten Adressen und Telefonnummern)
+*bungsplan*.pdf
