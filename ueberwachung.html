@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feuerwehr-Portal - Seitenüberwachung</title>
+  <!--
+    Einsatzportal – SEITENÜBERWACHUNG
+    Eingetragene Internetseiten werden regelmäßig (Vorgabe: alle 3 Stunden) auf neue Artikel oder Textänderungen geprüft.
+    Die Prüfung läuft im Cloudflare-Worker "seiten-monitor" (werkzeuge/seiten-monitor, mit Anleitung).
+    Einstellungen: oben in ep-ueberwachung.js.
+    Im selben Ordner benötigt: ep-sp-listen.js, ep-menue.js, ep-ueberwachung.js, style-sp.css
+  -->
+
+  <link rel="stylesheet" href="style-sp.css?v=20261204b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#b71c1c">
+  <link rel="icon" href="fw-logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    html, body { margin: 0; padding: 0; background: #f7f4f3; }
+    #ep-root .ep-ue form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 12px; }
+    #ep-root .ep-ue form[hidden], #ep-root .ep-ue button[hidden] { display: none; }
+    #ep-root .ep-ue form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); flex: 1 1 170px; }
+    #ep-root .ep-ue form label.breit { flex: 3 1 320px; }
+    #ep-root .ep-ue form .search-input { flex: none; font-size: 14px; padding: 8px 10px; }
+    #ep-root .ep-ue #ep-ueAnmelden label { flex: 0 1 280px; }
+    #ep-root .ep-ue select.ep-wn-suche { flex: 0 1 240px; }
+    #ep-root .ep-ue #ep-ueHinweis .ep-wn-hinweis { margin-top: 12px; margin-bottom: 0; }
+    #ep-root .ep-ue-gut { color: #166534; background: #f0fdf4; border: 1px solid #86efac; }
+    #ep-root .ep-ue-artikel { background: #1d4ed8; }
+    #ep-root .ep-ue-text { background: #7c3aed; }
+    #ep-root .ep-ue-aenderung { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+    #ep-root .ep-ue-aenderung li { padding: 3px 8px; margin-top: 3px; border-radius: 4px; }
+    #ep-root .ep-ue-aenderung .plus { background: #f0fdf4; color: #14532d; }
+    #ep-root .ep-ue-aenderung .minus { background: #fef2f2; color: #7f1d1d; }
+    #ep-root .ep-ue-seite { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px; }
+    #ep-root .ep-ue-seite + .ep-ue-seite { border-top: 1px solid #f1ebe9; }
+    #ep-root .ep-ue-daten { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; overflow-wrap: anywhere; }
+    #ep-root .ep-ue-daten a { font-size: 12.5px; }
+    #ep-root .ep-ue-fehler { font-size: 12.5px; color: #b91c1c; }
+    #ep-root .ep-ue-aktion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    #ep-root .ep-ue-aktion .search-input { flex: none !important; width: auto; }
+    #ep-root .ep-ue button:disabled { opacity: .55; cursor: default; }
+  </style>
+
+  <script>
+  // SharePoint-Fassung: Skriptfehler sichtbar auf der Seite melden (keine Browser-Konsole nötig)
+  if (location.protocol !== 'file:') window.addEventListener('error', function (e) {
+    if (!e.message) return;
+    var t = 'Skriptfehler: ' + e.message + (e.filename ? ' – ' + e.filename.split('/').pop() + ', Zeile ' + e.lineno : '');
+    function zeige() {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:13px Segoe UI,Arial,sans-serif');
+      d.textContent = t + ' (z. B. fehlendes Komma in der Konfiguration von ep-sp-listen.js oder ep-ueberwachung.js?)';
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) zeige(); else document.addEventListener('DOMContentLoaded', zeige);
+  });
+  </script>
+
+  <!-- Daten: ep-sp-listen.js lädt per Doppelklick (file://) wie bisher Datenbank.js
+       (vom Redaktionswerkzeug erzeugt, lädt alle Daten_*.js), auf SharePoint dagegen
+       die Daten direkt aus den SharePoint-Listen. ep-menue.js baut daraus das Hauptmenü
+       (navData, renderNav) und muss direkt danach stehen. -->
+  <script src="ep-sp-listen.js?v=20261203f"></script>
+  <script src="ep-menue.js?v=20261224b"></script>
+  <!-- Seitenüberwachung: Seite (ep-ueberwachung.js) -->
+  <script src="ep-ueberwachung.js?v=20261224a"></script>
+</head>
+<body>
+<!-- Erscheint nur, wenn style-sp.css nicht geladen wurde (z. B. index.html allein aus OneDrive heruntergeladen) -->
+<div class="ep-css-fehlt" style="margin:10px;padding:10px 14px;border:2px solid #c0392b;background:#fff;color:#c0392b;font:14px Segoe UI,Arial,sans-serif">
+  <b>Gestaltung nicht geladen:</b> style-sp.css wurde nicht gefunden. Bitte den <b>ganzen Ordner</b> „Einsatzportal“ herunterladen bzw. synchronisieren
+  (alle Dateien im selben Ordner) und dort index.html per Doppelklick öffnen. In der OneDrive-Weboberfläche lassen sich die Seiten nicht direkt anzeigen.
+</div>
+
+
+<div id="ep-root">
+
+  <!-- KOPFBEREICH -->
+  <header class="db-header">
+    <div class="db-header-inner">
+      <div class="db-header-logo">
+        <a href="index.html" id="ep-homeLink" title="Zur Startseite">
+          <img class="fw-wappen" src="fw-logo.png" alt="Feuerwehr – Löschen, Retten, Bergen, Schützen – zur Startseite">
+        </a>
+      </div>
+      <div>
+        <h1 id="ep-headerTitle">Feuerwehr-Portal</h1>
+        <div class="db-subtitle"><span class="ep-untertitel">Freiwillige Feuerwehr Koblenz – Einheit 39 Güls</span><span id="ep-bereich"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptmenü oben (wird von renderNav befüllt) -->
+  <nav class="db-nav" id="ep-mainNav"></nav>
+
+  <div class="layout-wrapper ep-breit">
+    <main class="db-main ep-wn ep-lb ep-nr ep-ue">
+
+      <section class="ep-bhf-suche-gross">
+        <div class="ep-tf-zeile">
+          <h2>Seitenüberwachung</h2>
+          <span class="ep-bhf-stand" id="ep-ueStand">wird geladen …</span>
+          <button type="button" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-ueNeuLaden">Aktualisieren</button>
+          <button type="button" class="ep-bhf-knopf" id="ep-ueAbmelden" hidden>Bearbeiten beenden</button>
+        </div>
+        <p>Eingetragene Internetseiten werden rund um die Uhr geprüft, voreingestellt alle 3 Stunden. Neues steht unten, das Neueste zuerst.
+          Seitenliste und Ergebnisse sind öffentlich sichtbar, Änderungen nur mit Kennwort möglich.</p>
+        <div id="ep-ueDienst"></div>
+        <form id="ep-ueAnmelden">
+          <label>Kennwort zum Bearbeiten
+            <input type="password" id="ep-ueKennwort" class="search-input" autocomplete="current-password" required></label>
+          <button type="submit" class="ep-bhf-knopf ep-bhf-knopf-voll">Bearbeiten</button>
+        </form>
+        <form id="ep-ueNeu" hidden>
+          <label class="breit">Internetadresse oder RSS-Feed
+            <input type="text" inputmode="url" id="ep-ueUrl" class="search-input" placeholder="https://www.beispiel.de/aktuelles/" autocomplete="off" required></label>
+          <label>Name (freiwillig)
+            <input type="text" id="ep-ueName" class="search-input" maxlength="100" autocomplete="off"></label>
+          <label>Gemeldet werden
+            <select id="ep-ueModus" class="search-input"></select></label>
+          <label>Prüfen
+            <select id="ep-ueIntervall" class="search-input"></select></label>
+          <button type="submit" class="ep-bhf-knopf ep-bhf-knopf-voll" id="ep-ueEintragen">Überwachen</button>
+        </form>
+        <div id="ep-ueHinweis" aria-live="polite"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Ergebnisse <span class="ep-wn-treffer" id="ep-ueTreffer"></span></h2>
+        <div class="ep-wn-filter">
+          <select id="ep-ueFilter" class="search-input ep-wn-suche" aria-label="Nach Seite filtern"></select>
+          <input type="search" id="ep-ueSuche" class="search-input ep-wn-suche" placeholder="Filtern: Stichwort …" aria-label="Ergebnisse filtern">
+        </div>
+        <div class="card" id="ep-ueListe"></div>
+      </section>
+
+      <section class="ep-wn-abschnitt">
+        <h2 class="section-title">Überwachte Seiten</h2>
+        <div class="card" id="ep-ueSeiten"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="db-footer">
+    &copy; 2026 <span class="ep-portalname">Feuerwehr-Portal</span> | Inhalte und Überschriften stammen von den jeweils verlinkten Seiten – ohne Gewähr.
+  </footer>
+
+</div>
+
+</body>
+</html>

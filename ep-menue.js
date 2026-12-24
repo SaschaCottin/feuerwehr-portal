@@ -62,6 +62,8 @@ var EP_MENUE = {
         { text: 'Einsatzhilfen', url: 'hilfen.html' },
         // Nachrichten der tagesschau: Region und bundesweit (Tagesschau-API, ep-nachrichten.js)
         { text: 'Nachrichten', url: 'nachrichten.html' },
+        // Eigene Internetseiten auf Neuigkeiten überwachen (Cloudflare-Worker, ep-ueberwachung.js)
+        { text: 'Überwachung', url: 'ueberwachung.html' },
         // Medien, Verwaltung und Sicherheitsbehörden je Bundesland mit Social Media und Feeds (Daten_Quellen.js, ep-quellen.js)
         { text: 'Quellen', url: 'quellen.html' },
         // Bahnhöfe, Tafeln, Gleispläne, Strecken, Zugkarte und Zugverbindungen liegen unter "Bahn" (bahn.html)
