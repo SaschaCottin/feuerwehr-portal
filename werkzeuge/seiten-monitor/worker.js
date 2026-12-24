@@ -165,26 +165,29 @@ function artikelAusFeed(xml, basis) {
 }
 
 // Bereiche, die nicht zum Inhalt gehören
-const RAHMEN = 'nav, footer, aside, form, script, style, noscript, svg, template, iframe, [role="navigation"], [hidden]';
+const RAHMEN = new Set(['nav', 'footer', 'aside', 'form', 'script', 'style', 'noscript', 'svg', 'template', 'iframe']);
+const istRahmen = e => RAHMEN.has(e.tagName) || e.getAttribute('role') === 'navigation' || e.hasAttribute('hidden');
+// Je Element gilt nur der zuletzt gesetzte onEndTag-Aufruf. Deshalb wird hier alles, was am Ende
+// eines Elements zu tun ist, in einem einzigen Aufruf erledigt.
+function amEnde(e, minus) {
+  if (e.selfClosing) return false;
+  try { e.onEndTag(minus); return true; } catch (x) { return false; /* leeres Element */ }
+}
 
 async function artikelAusHtml(html, basis) {
   const liste = [];
   let rahmen = 0, kopf = 0, inhalt = 0, link = null;
-  const tiefe = (plus, minus) => ({ element(e) { if (!e.selfClosing) { try { e.onEndTag(minus); plus(); } catch (x) { /* leeres Element */ } } } });
   await new HTMLRewriter()
-    .on(RAHMEN, tiefe(() => rahmen++, () => { rahmen--; }))
-    .on('article, main', tiefe(() => inhalt++, () => { inhalt--; }))
-    .on('header', tiefe(() => { if (!inhalt) kopf++; }, () => { if (!inhalt && kopf) kopf--; }))
-    .on('a[href]', {
-      element(e) {
-        if (rahmen || kopf) return;
-        const l = { href: e.getAttribute('href'), titel: '', ersatz: e.getAttribute('title') || e.getAttribute('aria-label') || '' };
-        link = l;
-        e.onEndTag(() => { if (link === l) link = null; liste.push(l); });
-      },
-      text(t) { if (link && !rahmen) link.titel += t.text; }
-    })
-    .on('a[href] *', { element(e) { if (link) link.titel += ' '; } })
+    .on('*', { element(e) {
+      const tag = e.tagName, r = istRahmen(e), i = tag === 'article' || tag === 'main', k = tag === 'header' && !inhalt;
+      if (link) link.titel += ' ';
+      const l = tag === 'a' && e.hasAttribute('href') && !rahmen && !kopf && !r &&
+        { href: e.getAttribute('href'), titel: '', ersatz: e.getAttribute('title') || e.getAttribute('aria-label') || '' };
+      if (!r && !i && !k && !l) return;
+      if (!amEnde(e, () => { if (r) rahmen--; if (i) inhalt--; if (k) kopf--; if (l) { if (link === l) link = null; liste.push(l); } })) return;
+      if (r) rahmen++; if (i) inhalt++; if (k) kopf++; if (l) link = l;
+    } })
+    .on('a[href]', { text(t) { if (link && !rahmen) link.titel += t.text; } })
     .transform(new Response(html)).arrayBuffer();
   const eigene = zielAdresse(basis, basis);
   const nach = new Map();
@@ -199,15 +202,17 @@ async function artikelAusHtml(html, basis) {
   return [...nach.values()];
 }
 
-const BLOCK = 'p, div, li, tr, td, th, h1, h2, h3, h4, h5, h6, br, section, article, main, ul, ol, dl, dt, dd, table, blockquote, figure, figcaption, details, summary';
+const BLOCK = new Set('p div li tr td th h1 h2 h3 h4 h5 h6 br section article main ul ol dl dt dd table blockquote figure figcaption details summary'.split(' '));
 async function zeilenAusHtml(html) {
   let rahmen = 0, kopf = 0, inhalt = 0, puffer = '';
-  const tiefe = (plus, minus) => ({ element(e) { if (!e.selfClosing) { try { e.onEndTag(minus); plus(); } catch (x) { /* leeres Element */ } } } });
   await new HTMLRewriter()
-    .on(RAHMEN, tiefe(() => rahmen++, () => { rahmen--; puffer += '\n'; }))
-    .on('article, main', tiefe(() => inhalt++, () => { inhalt--; }))
-    .on('header', tiefe(() => { if (!inhalt) kopf++; }, () => { if (!inhalt && kopf) kopf--; }))
-    .on(BLOCK, { element(e) { puffer += '\u0001'; if (e.tagName !== 'br') { try { e.onEndTag(() => { puffer += '\u0001'; }); } catch (x) { /* leeres Element */ } } } })
+    .on('*', { element(e) {
+      const tag = e.tagName, r = istRahmen(e), i = tag === 'article' || tag === 'main', k = tag === 'header' && !inhalt, b = BLOCK.has(tag);
+      if (b) puffer += '\u0001';
+      if (!r && !i && !k && !b) return;
+      if (!amEnde(e, () => { if (r) { rahmen--; puffer += '\n'; } if (i) inhalt--; if (k) kopf--; if (b) puffer += '\u0001'; })) return;
+      if (r) rahmen++; if (i) inhalt++; if (k) kopf++;
+    } })
     .on('body', { text(t) { if (!rahmen && !kopf) puffer += t.text; } })
     .transform(new Response(html)).arrayBuffer();
   return [...new Set(puffer.split('\u0001').map(klartext).filter(z => z.length > 2).map(z => kurz(z, 1000)))].slice(0, MAX_ZEILEN);
