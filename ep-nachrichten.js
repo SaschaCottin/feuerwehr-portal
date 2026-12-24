@@ -38,9 +38,12 @@ var EP_NACHRICHTEN = {
     // aktiv: false = zunächst ausgeblendet, per Schalter auf der Seite zuschaltbar.
     regionen: [
         { nr: 11, name: 'Rheinland-Pfalz' },
-        { nr: 10, name: 'Nordrhein-Westfalen', aktiv: false },
+        { nr: 12, name: 'Saarland' },
         { nr: 7,  name: 'Hessen', aktiv: false }
     ],
+    // Der bundesweite Abruf enthält auch Regionalmeldungen aller Länder. Meldungen dieser Bundesländer (Nummern)
+    // dort weglassen, Eilmeldungen ausgenommen. 10 = Nordrhein-Westfalen
+    ausblenden: [10],
 
     webseite: 'https://www.tagesschau.de/',
 
@@ -134,6 +137,7 @@ var EP_NACHRICHTEN = {
                 url: url,
                 ressort: n.ressort ? String(n.ressort) : '',
                 eil: n.breakingNews === true,
+                region: n.regionId || 0,
                 video: n.type === 'video'
             };
         }).filter(Boolean).sort(function (a, b) { return String(b.zeit).localeCompare(String(a.zeit)); });
@@ -303,7 +307,7 @@ var EP_NACHRICHTEN = {
     function ladeBund() {
         status.bund = null; zeichneStatus();
         return hole('/news/').then(function (j) {
-            daten.bund = eintraege(j).map(function (m) { return ausTagesschau(m, 'Bundesweit', 'tagesschau'); });
+            daten.bund = eintraege(j).filter(function (m) { return m.eil || (K.ausblenden || []).indexOf(m.region) === -1; }).map(function (m) { return ausTagesschau(m, 'Bundesweit', 'tagesschau'); });
             delete fehler['tagesschau bundesweit'];
             status.bund = 'ok';
         }, function (e) {
