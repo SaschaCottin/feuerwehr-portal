@@ -1,7 +1,7 @@
 /*
  * ep-dashboard-luft.js – Lagefeld-Dashboard Luftverkehr (dashboard-luft.html)
  *
- * - Luftfahrzeuge im Umkreis von Koblenz live (ADS-B/MLAT über adsb.lol, ODbL) mit Hubschraubern,
+ * - Luftfahrzeuge im Umkreis von Koblenz live (ADS-B/MLAT über adsb.lol, ODbL; ersatzweise adsb.fi) mit Hubschraubern,
  *   Rettungshubschraubern („Christoph“, Rufzeichen CHX…), Tieffliegern und Notfall-Transpondercodes
  * - Flugwetter METAR/TAF der umliegenden Flugplätze (NOAA Aviation Weather Center)
  * - Drohnen-Geozonen (DFS dipul, WMS) als Kartenebene
@@ -16,7 +16,9 @@ var EP_DB_LUFT = {
     mitte: { name: 'Koblenz', lat: 50.3569, lon: 7.5890 },
     radiusNm: 30,                 // Umkreis in Seemeilen (30 NM ≈ 56 km)
     tiefflugFt: 2000,             // darunter (barometrische Höhe) gilt ein Luftfahrzeug als „tief“
-    aktualisieren: 30,            // Sekunden für die Flugzeugpositionen (nur solange die Seite sichtbar ist)
+    aktualisieren: 60,            // Sekunden für die Flugzeugpositionen (nur solange die Seite sichtbar ist); kürzer bringt
+                                  // nichts: der Worker speichert 60 s, adsb.lol erlaubt nur 500 Abrufe pro Tag
+    haltbar: 300,                 // Sekunden, die die letzten Positionen bei einem Abruffehler stehen bleiben
     // Flugwetter: ICAO-Kennungen (EDRK Koblenz-Winningen meldet kein METAR)
     metar: ['EDFH', 'EDDK', 'ETSB', 'EDDF'],
     // Rettungshubschrauber am Rufzeichen erkennen
@@ -37,6 +39,7 @@ var EP_DB_LUFT = {
 
     function lage() { var m = document.querySelector('main.ep-db'); return m ? m.getAttribute('data-lage') : ''; }
     function proxyFehlt(e) {
+        if (e && e.status === 429) return '<div class="ep-db-leer">Zurzeit nicht abrufbar: Das Abruflimit der Datenquelle ist erreicht (HTTP 429). Der Abruf wird automatisch wiederholt.</div>';
         return '<div class="ep-db-leer">Nicht abrufbar (' + B.esc(e && e.message || e) + '). Läuft die Weiterleitung (Cloudflare-Worker) mit den Routen /adsb und /awc? ' +
             'Siehe werkzeuge/nina-proxy/ANLEITUNG.md.</div>';
     }
@@ -48,7 +51,7 @@ var EP_DB_LUFT = {
     // -----------------------------------------------------------------
     // Luftfahrzeuge (ADS-B)
     // -----------------------------------------------------------------
-    var ebene = null, timer = null;
+    var ebene = null, timer = null, letzte = 0;   // letzte = Zeitpunkt der angezeigten Positionen (ms)
     function lfAdsb() {
         return B.aus(K.proxy, '/adsb/v2/point/' + K.mitte.lat.toFixed(4) + '/' + K.mitte.lon.toFixed(4) + '/' + K.radiusNm).then(function (d) {
             var ac = (d.ac || []).filter(function (a) { return a.lat != null && a.lon != null && (a.seen_pos == null || a.seen_pos < 60); });
@@ -91,8 +94,18 @@ var EP_DB_LUFT = {
                         .addTo(ebene);
                 });
             }
-            B.$('ep-lfStand').textContent = 'Positionen ' + B.uhr(new Date());
+            letzte = d.now ? (d.now < 1e11 ? d.now * 1000 : d.now) : Date.now();   // Sekunden oder Millisekunden
+            B.$('ep-lfStand').textContent = 'Positionen ' + B.uhr(letzte) + (d.quelle ? ' · ' + d.quelle : '');
         }).then(null, function (e) {
+            // kurzer Ausfall: letzte Positionen mit Uhrzeit stehen lassen
+            if (letzte && Date.now() - letzte < K.haltbar * 1000) {
+                B.$('ep-lfStand').textContent = 'Positionen ' + B.uhr(letzte) + ' (Abruf gestört: ' + (e && e.message || e) + ')';
+                return;
+            }
+            letzte = 0;
+            if (ebene) { ebene.remove(); ebene = null; }   // keine veralteten Positionen auf der Karte
+            B.$('ep-lfStand').textContent = '';
+            B.$('ep-lfHoehen').innerHTML = '<div class="ep-db-leer">Nicht abrufbar.</div>';
             ['ep-lfAnzahl', 'ep-lfHeli', 'ep-lfTief', 'ep-lfNot'].forEach(function (id) { B.fehlerKachel(id, e); });
             B.$('ep-lfListe').innerHTML = proxyFehlt(e);
         });

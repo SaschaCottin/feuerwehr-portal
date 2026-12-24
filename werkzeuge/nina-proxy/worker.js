@@ -12,13 +12,14 @@
  *   /hwrlp/api/v1/config|index     -> https://www.hochwasser.rlp.de/api/v1/...      (Hochwasser RLP;
  *                                     bei /index werden die Messreihen entfernt: ca. 3 MB -> ca. 60 KB)
  *   /adsb/v2/point/{lat}/{lon}/{nm} -> https://api.adsb.lol/v2/point/...         (Luftfahrzeuge, ADS-B, ODbL)
+ *                                     Ausweichquelle: https://opendata.adsb.fi (nur private, nicht kommerzielle Nutzung)
  *   /awc/api/data/metar|taf?ids=…  -> https://aviationweather.gov/api/data/...    (Flugwetter METAR/TAF)
  *   /presseportal/rss/dienststelle_{nr}.rss2 -> https://www.presseportal.de/rss/... (Pressemeldungen Polizei,
  *                                     Feuerwehr, Verwaltung)
  *
  * Sicherheit: nur GET/HEAD, keine Zugangsdaten, keine Speicherung; die Daten sind öffentlich.
  * Zwischenspeicher: NINA 60 Sekunden, DWD-Vorhersage und Hochwasser RLP 5 Minuten, Reisewarnungen 30 Minuten,
- *                   ADS-B 10 Sekunden, Flugwetter und Presseportal 5 Minuten.
+ *                   ADS-B 60 Sekunden, Flugwetter und Presseportal 5 Minuten.
  *
  * Aufruf aus dem Portal:
  *   https://<name>.<konto>.workers.dev/api31/dashboard/071110000000.json
@@ -31,7 +32,7 @@ const ZIELE = [
   // Hochwassermeldedienst Rheinland-Pfalz: /hwrlp/api/v1/config bzw. /index -> www.hochwasser.rlp.de/api/v1/...
   { pfad: /^\/hwrlp\/api\/v1\/(config|index)$/, ziel: 'https://www.hochwasser.rlp.de', abfrage: false, cache: 300, praefix: '/hwrlp', kuerzen: true },
   // Luftverkehr: Flugzeuge im Umkreis (adsb.lol, Radius in Seemeilen, höchstens 250) und Flugwetter (NOAA Aviation Weather Center)
-  { pfad: /^\/adsb\/v2\/point\/-?[0-9.]{1,10}\/-?[0-9.]{1,10}\/[0-9]{1,3}$/, ziel: 'https://api.adsb.lol', abfrage: false, cache: 10, praefix: '/adsb' },
+  { pfad: /^\/adsb\/v2\/point\/-?[0-9.]{1,10}\/-?[0-9.]{1,10}\/[0-9]{1,3}$/, adsb: true, abfrage: false, cache: 60 },
   { pfad: /^\/awc\/api\/data\/(metar|taf)$/, ziel: 'https://aviationweather.gov', abfrage: true, cache: 300, praefix: '/awc' },
   // Presseportal (news aktuell): RSS-Feeds einzelner Dienststellen
   { pfad: /^\/presseportal\/rss\/dienststelle_[0-9]{1,8}\.rss2$/, ziel: 'https://www.presseportal.de', abfrage: false, cache: 300, praefix: '/presseportal' }
@@ -42,6 +43,53 @@ const FREIGABE = {
   'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
   'Access-Control-Max-Age': '86400'
 };
+
+// Luftfahrzeuge: Quellen der Reihe nach. adsb.lol erlaubt nur 500 Abrufe pro Tag und IP-Adresse (danach HTTP 429),
+// adsb.fi höchstens 1 Abruf pro Sekunde. Eine Quelle mit Fehler wird eine Zeit lang nicht mehr gefragt.
+const ADSB_QUELLEN = [
+  { name: 'adsb.lol', url: (lat, lon, nm) => `https://api.adsb.lol/v2/point/${lat}/${lon}/${nm}` },
+  { name: 'adsb.fi', url: (lat, lon, nm) => `https://opendata.adsb.fi/api/v3/lat/${lat}/lon/${lon}/dist/${nm}` }
+];
+const ADSB_PAUSE_LIMIT = 900;    // Sekunden Pause nach HTTP 429
+const ADSB_PAUSE_FEHLER = 60;    // Sekunden Pause nach anderen Fehlern
+
+async function holeAdsb(url, regel, ctx) {
+  const cache = caches.default;
+  const [lat, lon, nm] = url.pathname.split('/').slice(-3);
+  const schluessel = new Request(`${url.origin}/_speicher/adsb/${lat}/${lon}/${nm}`);
+  const treffer = await cache.match(schluessel);
+  if (treffer) return treffer;
+
+  let limit = false;
+  for (const q of ADSB_QUELLEN) {
+    const sperre = new Request(`${url.origin}/_speicher/adsb-pause/${q.name}`);
+    const gesperrt = await cache.match(sperre);
+    if (gesperrt) { if (await gesperrt.text() === '429') limit = true; continue; }
+    let status = 0;
+    try {
+      const r = await fetch(q.url(lat, lon, nm), {
+        headers: { 'Accept': 'application/json', 'User-Agent': 'Feuerwehr-Portal Weiterleitung' },
+        signal: AbortSignal.timeout(6000)
+      });
+      status = r.status;
+      if (r.ok) {
+        const d = await r.json();
+        if (!Array.isArray(d.ac)) throw new Error('unerwartetes Format');
+        d.quelle = q.name;
+        const antwort = new Response(JSON.stringify(d), {
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=' + regel.cache }
+        });
+        ctx.waitUntil(cache.put(schluessel, antwort.clone()));
+        return antwort;
+      }
+    } catch (e) { /* nächste Quelle */ }
+    if (status === 429) limit = true;
+    ctx.waitUntil(cache.put(sperre, new Response(String(status), {
+      headers: { 'Cache-Control': 'public, max-age=' + (status === 429 ? ADSB_PAUSE_LIMIT : ADSB_PAUSE_FEHLER) }
+    })));
+  }
+  return new Response('Keine Quelle für Luftfahrzeuge verfügbar', { status: limit ? 429 : 502, headers: { 'Cache-Control': 'no-store' } });
+}
 
 export default {
   async fetch(request, env, ctx) {
@@ -66,6 +114,12 @@ export default {
         return new Response('Abfrage nicht erlaubt', { status: 403, headers: FREIGABE });
       }
       abfrage = url.search;
+    }
+    if (regel.adsb) {
+      const a = await holeAdsb(url, regel, ctx);
+      const k = new Headers(a.headers);
+      for (const [n, v] of Object.entries(FREIGABE)) k.set(n, v);
+      return new Response(request.method === 'HEAD' ? null : a.body, { status: a.status, headers: k });
     }
     const zielUrl = regel.ziel + url.pathname.slice((regel.praefix || '').length) + abfrage;
 
